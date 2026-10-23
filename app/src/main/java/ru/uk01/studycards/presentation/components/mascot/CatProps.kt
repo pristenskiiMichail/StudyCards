@@ -1,0 +1,283 @@
+package ru.uk01.studycards.presentation.components.mascot
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+
+internal fun DrawScope.drawSceneProp(action: CatAction, beat: CatBeat, paw: Offset) {
+    val step = beat.action
+    val lift = beat.lift
+    when (action) {
+        CatAction.PLAN -> {
+            val center = Offset(73f, 71f)
+            panel(center, 28f, 24f)
+            drawLine(CatInk, Offset(60f, 65f), Offset(86f, 65f), 1.5f, StrokeCap.Round)
+            listOf(66f, 80f).forEach { x -> drawLine(CatInk, Offset(x, 57f), Offset(x, 62f), 2.4f, StrokeCap.Round) }
+            repeat(6) { index ->
+                val cell = Offset(65f + index % 3 * 8f, 70f + index / 3 * 7f)
+                drawCircle(if (index == 4 && step > .37f) CatPeach else CatLilac, 2.45f, cell)
+                if (index == 4) checkMark(cell, easePhase(.39f, .95f, step), 2.3f)
+            }
+        }
+        CatAction.CARDS -> {
+            val turn = step * PI
+            val width = 21f * abs(cos(turn)).toFloat() + 2.5f
+            val center = Offset(69f + 4f * lift, 67f - 12f * lift)
+            rotate(-13f + 21f * step, center) {
+                panel(center, width, 29f, fill = if (step < .5f) CatIvory else CatLilac)
+                if (width > 9f) {
+                    if (step < .5f) sparkle(center, 4f, CatPeach)
+                    else ruled(center + Offset(0f, 1f), width * .5f, 2)
+                }
+            }
+        }
+        CatAction.CARD_EDITOR -> {
+            val center = Offset(73f, 74f - 15f * lift)
+            rotate(-16f + 14f * step, center) {
+                panel(center, 26f, 23f)
+                val picture = center + Offset(-9f, -8f)
+                drawRoundRect(CatLilac, picture, Size(18f, 12f), CornerRadius(1.5f))
+                drawCircle(CatGold, 2f, picture + Offset(13f, 3f))
+                drawPath(Path().apply {
+                    moveTo(picture.x + 1f, picture.y + 10f)
+                    lineTo(picture.x + 7f, picture.y + 4f)
+                    lineTo(picture.x + 14f, picture.y + 10f)
+                    close()
+                }, CatInk)
+                if (step > .58f) drawCircle(CatPeach, 2.5f, center + Offset(8f, -9f))
+            }
+        }
+        CatAction.LIBRARY -> {
+            val y = 66f + 5f * (1f - lift)
+            val spine = Offset(70f, y)
+            panel(spine + Offset(6f, 1f), 22f, 22f, CatLilac)
+            val cover = 7f + 14f * step
+            rotate(-15f * (1f - step), spine) {
+                panel(Offset(spine.x - cover * .38f, y - 1f), cover, 23f)
+            }
+            drawLine(CatInk, Offset(70f, y - 10f), Offset(70f, y + 10f), 1.45f)
+            ruled(Offset(76f, y - 4f), 8f, 2)
+        }
+        CatAction.LINKS -> {
+            val left = Offset(23f + 15f * step, 73f - 5f * step)
+            val right = Offset(81f - 14f * step, 73f - 5f * step)
+            rotate(-22f + 12f * step, left) { panel(left, 18f, 21f, CatLilac) }
+            rotate(20f - 10f * step, right) { panel(right, 18f, 21f) }
+            if (step > .5f) {
+                drawLine(CatInk, left + Offset(5f, 0f), right - Offset(5f, 0f), 1.8f, StrokeCap.Round)
+                drawCircle(CatPeach, 3.7f, (left + right) / 2f)
+            }
+        }
+        CatAction.DECK_EDITOR -> {
+            val box = Offset(73f, 74f)
+            panel(box, 29f, 19f, CatLilac)
+            val note = Offset(71f, 48f + 19f * step)
+            rotate(-14f * (1f - step), note) { panel(note, 15f, 20f) }
+            panel(box + Offset(0f, 4f), 29f, 12f, CatPeach)
+            val lid = Offset(box.x, box.y - 5f)
+            rotate(-31f * (1f - step), lid) { panel(lid, 31f, 7f) }
+        }
+        CatAction.REVIEW -> {
+            val center = Offset(77f - 19f * step, 74f - 14f * step)
+            panel(Offset(76f, 76f), 21f, 14f, CatLilac)
+            rotate(18f - 36f * step, center) {
+                panel(center, 18f, 25f)
+                ruled(center + Offset(0f, -4f), 9f, 3)
+            }
+        }
+        CatAction.REVIEW_DONE -> {
+            val star = Offset(78f - 9f * step, 23f + 15f * step)
+            rotate(90f * step, star) { sparkle(star, 8f, CatGold) }
+        }
+        CatAction.TEST_LIBRARY -> {
+            repeat(3) { index ->
+                val fan = index - 1
+                val center = Offset(73f + fan * 6f * step, 67f - fan * 6f * step)
+                rotate(fan * 29f * step, center) {
+                    panel(center, 17f, 23f, if (index == 2) CatIvory else CatLilac)
+                    ruled(center + Offset(0f, -4f), 7f, 2)
+                }
+            }
+        }
+        CatAction.TEST_SETUP -> {
+            val center = Offset(73f, 63f - 10f * lift)
+            rotate(180f * step, center) {
+                panel(center, 19f, 28f)
+                drawPath(Path().apply {
+                    moveTo(center.x - 5f, center.y - 7f)
+                    lineTo(center.x + 5f, center.y - 7f)
+                    lineTo(center.x - 5f, center.y + 7f)
+                    lineTo(center.x + 5f, center.y + 7f)
+                }, CatPeach, style = Stroke(2f, cap = StrokeCap.Round))
+                drawCircle(CatPeach, 1.65f, center + Offset(0f, 5f * wave(step * .5f)))
+            }
+        }
+        CatAction.TEST_QUESTION, CatAction.TEST_CORRECT, CatAction.TEST_INCORRECT -> {
+            panel(Offset(75f, 80f), 24f, 13f)
+            ruled(Offset(75f, 78f), 10f, 2)
+            if (action == CatAction.TEST_QUESTION) {
+                drawLine(CatInk.copy(alpha = lift), Offset(68f, 77f), Offset(68f + 13f * step, 77f), 1.55f, StrokeCap.Round)
+                if (lift > .01f) pencil(paw + Offset(1f, -1f), 38f, alpha = lift)
+            }
+        }
+        CatAction.TEST_RESULT -> {
+            val length = 15f + 17f * step
+            val center = Offset(72f, 59f + length / 4f)
+            panel(center, 24f, length)
+            panel(Offset(72f, center.y - length / 2f), 27f, 5f, CatLilac)
+            checkMark(center + Offset(0f, -2f), step, 4.4f)
+            if (step > .75f) ruled(center + Offset(0f, 6f), 12f, 1)
+        }
+        CatAction.QUESTION_EDITOR -> {
+            panel(Offset(73f, 67f), 26f, 30f)
+            repeat(3) { index ->
+                val y = 59f + 8f * index
+                panel(Offset(66f, y), 5f, 5f)
+                drawLine(CatInk, Offset(72f, y), Offset(80f, y), 1.3f, StrokeCap.Round)
+                if (index != 1) checkMark(Offset(66f, y), easePhase(index * .19f, .46f + index * .22f, step), 2.4f)
+            }
+            pencil(paw + Offset(4f, 0f), 55f)
+        }
+        CatAction.PROGRESS -> {
+            panel(Offset(73f, 69f), 29f, 28f)
+            repeat(3) { index ->
+                val height = (5f + index * 5f) * easePhase(index * .18f, .64f + index * .16f, step).coerceAtLeast(.15f)
+                drawRoundRect(
+                    color = if (index == 2) CatPeach else CatLilac,
+                    topLeft = Offset(64f + 7f * index, 78f - height),
+                    size = Size(4.8f, height), cornerRadius = CornerRadius(1.2f)
+                )
+            }
+        }
+        CatAction.EXCHANGE -> {
+            envelope(Offset(24f, 77f), CatIvory)
+            envelope(Offset(76f, 77f), CatLilac)
+            val paper = Offset(27f + 47f * step, 68f - 22f * sin(PI * step).toFloat())
+            rotate(-16f + 25f * step, paper) {
+                panel(paper, 16f, 19f)
+                ruled(paper + Offset(0f, -3f), 8f, 2)
+            }
+        }
+        CatAction.HOME, CatAction.PROFILE -> Unit
+    }
+}
+
+internal fun DrawScope.drawSceneAccent(action: CatAction, beat: CatBeat, neck: Offset) {
+    val step = beat.action
+    val lift = beat.lift
+    when (action) {
+        CatAction.HOME -> if (lift > .25f) {
+            sparkle(Offset(77f, 29f - 4f * beat.flick), 4.8f * lift, CatIvory)
+            sparkle(Offset(83f, 40f), 2.4f * lift, CatPeach)
+        }
+        CatAction.PROFILE -> {
+            val center = neck + Offset(0f, 16f)
+            rotate(19f * beat.flick * lift, center) {
+                listOf(-1f, 1f).forEach { direction ->
+                    drawPath(Path().apply {
+                        moveTo(center.x, center.y)
+                        lineTo(center.x + 10f * direction, center.y - 5f)
+                        lineTo(center.x + 10f * direction, center.y + 5f)
+                        close()
+                    }, CatPeach)
+                }
+                drawCircle(CatIvory, 2.5f, center)
+            }
+        }
+        CatAction.TEST_CORRECT -> {
+            val travel = easePhase(.28f, .96f, beat.progress)
+            val alpha = easePhase(.29f, .41f, beat.progress) * (1f - easePhase(.66f, .98f, beat.progress))
+            if (alpha > 0f) repeat(7) { index ->
+                val angle = (198f + index * 24f) / 180f * PI
+                val range = 14f + 30f * travel
+                val center = Offset(
+                    49f + cos(angle).toFloat() * range,
+                    48f + sin(angle).toFloat() * range + 21f * travel * travel
+                )
+                val tint = when (index % 3) {
+                    0 -> CatPeach
+                    1 -> CatLilac
+                    else -> CatGold
+                }
+                rotate(170f * travel, center) {
+                    sparkle(center, 2f + (index % 3) * .85f, tint.copy(alpha = alpha))
+                }
+            }
+        }
+        CatAction.TEST_INCORRECT -> {
+            val strength = easePhase(.50f, .77f, step)
+            if (strength > 0f) {
+                val tint = CatInk.copy(alpha = strength)
+                val center = Offset(76f, 34f - 7f * strength)
+                drawPath(Path().apply {
+                    moveTo(center.x - 3f, center.y - 4f)
+                    cubicTo(center.x - 2f, center.y - 10f, center.x + 8f, center.y - 7f, center.x + 4f, center.y - 1f)
+                    cubicTo(center.x + 3f, center.y + 1f, center.x, center.y + 1f, center.x, center.y + 4f)
+                }, tint, style = Stroke(2.4f, cap = StrokeCap.Round))
+                drawCircle(tint, 1.35f, center + Offset(0f, 8f))
+            }
+        }
+        else -> Unit
+    }
+}
+
+private fun DrawScope.panel(center: Offset, width: Float, height: Float, fill: Color = CatIvory) {
+    val corner = CornerRadius(2.4f)
+    val topLeft = center - Offset(width / 2, height / 2)
+    val panelSize = Size(width, height)
+    drawRoundRect(fill, topLeft, panelSize, corner)
+    drawRoundRect(CatInk, topLeft, panelSize, corner, style = Stroke(1.55f))
+}
+
+private fun DrawScope.ruled(origin: Offset, width: Float, count: Int) {
+    repeat(count) { index ->
+        val y = origin.y + index * 4f
+        drawLine(CatInk, Offset(origin.x - width / 2, y), Offset(origin.x + width / 2, y), 1.1f, StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.checkMark(center: Offset, progress: Float, radius: Float) {
+    if (progress <= 0f) return
+    val start = center + Offset(-radius, -.05f * radius)
+    val corner = center + Offset(-.26f * radius, .65f * radius)
+    val end = center + Offset(radius, -.85f * radius)
+    drawLine(CatInk, start, start + (corner - start) * (progress * 2f).coerceAtMost(1f), 1.4f, StrokeCap.Round)
+    if (progress > .5f) drawLine(CatInk, corner, corner + (end - corner) * (progress * 2f - 1f), 1.4f, StrokeCap.Round)
+}
+
+private fun DrawScope.sparkle(center: Offset, radius: Float, tint: Color) {
+    drawPath(Path().apply {
+        moveTo(center.x, center.y - radius)
+        quadraticTo(center.x + radius * .16f, center.y - radius * .14f, center.x + radius, center.y)
+        quadraticTo(center.x + radius * .16f, center.y + radius * .14f, center.x, center.y + radius)
+        quadraticTo(center.x - radius * .16f, center.y + radius * .14f, center.x - radius, center.y)
+        quadraticTo(center.x - radius * .16f, center.y - radius * .14f, center.x, center.y - radius)
+        close()
+    }, tint)
+}
+
+private fun DrawScope.pencil(center: Offset, angle: Float, alpha: Float = 1f) {
+    rotate(angle, center) {
+        drawLine(CatInk.copy(alpha = alpha), center - Offset(0f, 10f), center + Offset(0f, 9f), 4.2f, StrokeCap.Round)
+        drawLine(CatGold.copy(alpha = alpha), center - Offset(0f, 8f), center + Offset(0f, 6f), 2.2f, StrokeCap.Round)
+    }
+}
+
+private fun DrawScope.envelope(center: Offset, tint: Color) {
+    panel(center, 22f, 13f, tint)
+    drawPath(Path().apply {
+        moveTo(center.x - 9f, center.y - 5f)
+        lineTo(center.x, center.y + 1.5f)
+        lineTo(center.x + 9f, center.y - 5f)
+    }, CatInk, style = Stroke(width = 1.2f, cap = StrokeCap.Round))
+}
