@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Учебные карточки</string>
+    <color name="study_cat_background">#FFBA95</color>
+    <style name="Theme.StudyCards" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#1C192A</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
