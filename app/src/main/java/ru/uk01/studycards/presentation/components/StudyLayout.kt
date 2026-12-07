@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,8 +27,6 @@ import androidx.compose.ui.unit.sp
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 
 @Composable
 internal fun StudyList(content: LazyListScope.() -> Unit) {
@@ -43,22 +40,33 @@ internal fun StudyList(content: LazyListScope.() -> Unit) {
 }
 
 @Composable
-internal fun LearningBody(page: Int, content: @Composable ColumnScope.() -> Unit) {
+internal fun LearningBody(content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        key(page) {
-            Column(
-                modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth()
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 15.dp)
-                    .studyEntrance(6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                content = content
-            )
-        }
+        Column(
+            modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth()
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 15.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
+        )
     }
 }
 
 @Composable
-internal fun StudyProgress(title: String, index: Int, count: Int, mascot: CatAction? = null) {
+internal fun <T> LearningPages(
+    page: T,
+    index: (T) -> Int,
+    content: @Composable ColumnScope.(T) -> Unit
+) {
+    StudyPageTransition(
+        page, distance = 22.dp, pageKey = index,
+        direction = { from, to -> if (index(to) >= index(from)) 1 else -1 }
+    ) { current ->
+        LearningBody { content(current) }
+    }
+}
+
+@Composable
+internal fun StudyProgress(title: String, index: Int, count: Int, mascot: (@Composable () -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -73,6 +81,6 @@ internal fun StudyProgress(title: String, index: Int, count: Int, mascot: CatAct
             modifier = Modifier.background(Surface, CircleShape)
                 .border(1.dp, Outline, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp)
         )
-        if (mascot != null) ContentCat(mascot, size = 65.dp)
+        mascot?.invoke()
     }
 }

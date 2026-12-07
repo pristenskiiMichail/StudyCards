@@ -1,59 +1,38 @@
 package ru.uk01.studycards.presentation.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -63,19 +42,21 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.coroutines.launch
 import ru.uk01.studycards.R
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.library.Subject
 import ru.uk01.studycards.domain.review.reviewCounts
-import ru.uk01.studycards.presentation.components.StudyFrame
 import ru.uk01.studycards.presentation.components.AnimatedStudyFace
+import ru.uk01.studycards.presentation.components.DeckIconBadge
+import ru.uk01.studycards.presentation.components.StudyButton
+import ru.uk01.studycards.presentation.components.StudyFrame
 import ru.uk01.studycards.presentation.components.StudyMotionDuration
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
 import ru.uk01.studycards.presentation.components.cards
 import ru.uk01.studycards.presentation.components.decks
-import ru.uk01.studycards.presentation.components.studyEntrance
-import ru.uk01.studycards.presentation.components.studyPress
+import ru.uk01.studycards.presentation.components.displayIcon
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Mist
 import ru.uk01.studycards.presentation.theme.Muted
@@ -83,29 +64,20 @@ import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Paper
 import ru.uk01.studycards.presentation.theme.Peach
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.theme.adaptiveTint
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 private val Russian = Locale.forLanguageTag("ru-RU")
 private val MonthDay = DateTimeFormatter.ofPattern("d MMMM", Russian)
 private val WeekDay = DateTimeFormatter.ofPattern("EE", Russian)
 
-private enum class HomeSection(val label: String, val icon: Int) {
-    HOME("Главная", R.drawable.ic_home),
-    PLAN("План", R.drawable.ic_calendar_month),
-    DECKS("Наборы", R.drawable.ic_folder_open),
-    PROGRESS("Прогресс", R.drawable.ic_progress)
-}
-
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     state: HomeState,
+    listState: LazyListState,
     onDateSelected: (LocalDate) -> Unit,
     onSubjectSelected: (Subject?) -> Unit,
     onStartReview: () -> Unit,
     onReloadReviews: () -> Unit,
     onOpenMaterial: (Long, StudyMaterial) -> Unit,
-    onOpenProgress: () -> Unit,
     onNewDeck: () -> Unit,
     onEditDeck: (Long) -> Unit,
     onReloadDecks: () -> Unit,
@@ -114,91 +86,58 @@ fun HomeScreen(
     resumableTest: String?,
     onResumeTest: () -> Unit
 ) {
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    var section by rememberSaveable { mutableStateOf(HomeSection.HOME) }
-    val navigate: (HomeSection) -> Unit = { destination ->
-        when (destination) {
-            HomeSection.HOME -> {
-                if (section == HomeSection.HOME) scope.launch { listState.animateScrollToItem(0) }
-                section = destination
-            }
-            HomeSection.PLAN -> section = destination
-            HomeSection.DECKS -> onBrowse()
-            HomeSection.PROGRESS -> onOpenProgress()
-        }
-    }
-    val planOpen = section == HomeSection.PLAN
-    BackHandler(enabled = planOpen) { section = HomeSection.HOME }
-
-    StudyFrame(
-        title = if (planOpen) "План повторения" else "Учебные карточки",
-        subtitle = null,
-        headerCat = if (planOpen) null else CatAction.HOME
-    ) {
-        Scaffold(
-            containerColor = Paper,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = { HomeBar(section, navigate) }
-        ) { padding ->
-            key(section) {
-                Box(Modifier.fillMaxWidth().padding(padding).studyEntrance(6.dp), contentAlignment = Alignment.TopCenter) {
-                    if (planOpen) {
-                        PlanContent(state, onDateSelected, onStartReview, onReloadReviews)
-                    } else {
-                        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth()) {
-                            item("review") {
-                                ReviewHero(state, onStartReview, onReloadReviews)
-                            }
-                            item("plan") { ReviewCalendar(state, onDateSelected) }
-                            item("decks") {
-                                DeckHeading(onNewDeck)
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    TextButton(onClick = onBrowse) { Text("Поиск и архив") }
-                                    TextButton(onClick = onProfile) { Text("Профиль") }
-                                }
-                                if (resumableTest != null) {
-                                    OutlinedButton(onClick = onResumeTest, modifier = Modifier.padding(horizontal = 18.dp)) {
-                                        Text("Продолжить тест · $resumableTest")
-                                    }
-                                }
-                                SubjectPicker(state.selectedSubject, state.home.decks.any(Deck::isLocal), onSubjectSelected)
-                            }
-                            if (state.deckLoadError) {
-                                item("deckError") {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 22.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text("Не удалось загрузить свои наборы", color = Muted, modifier = Modifier.weight(1f))
-                                        TextButton(onClick = onReloadDecks) { Text("Повторить") }
-                                    }
-                                }
-                            }
-                            if (state.visibleDecks.isEmpty()) {
-                                item("empty") {
-                                    Text(
-                                        "В этой категории пока нет наборов",
-                                        color = Muted,
-                                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
-                                    )
-                                }
-                            }
-                            items(state.visibleDecks.size, key = { state.visibleDecks[it].id }) { index ->
-                                val deck = state.visibleDecks[index]
-                                DeckRow(
-                                    deck = deck, onOpen = { onOpenMaterial(deck.id, it) },
-                                    onEdit = { onEditDeck(deck.id) },
-                                    modifier = Modifier.animateItem()
-                                )
-                            }
-                            item("footer") { Spacer(Modifier.height(12.dp)) }
+    StudyFrame("Учебные карточки", null, headerCat = CatAction.HOME) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(state = listState, modifier = Modifier.widthIn(max = 540.dp).fillMaxWidth()) {
+                item("review") {
+                    ReviewHero(state, onStartReview, onReloadReviews)
+                }
+                item("plan") { ReviewCalendar(state, onDateSelected) }
+                item("decks") {
+                    DeckHeading(onNewDeck)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        TextButton(onClick = onBrowse) { Text("Поиск и архив") }
+                        TextButton(onClick = onProfile) { Text("Профиль") }
+                    }
+                    if (resumableTest != null) {
+                        StudyOutlinedButton(onClick = onResumeTest, modifier = Modifier.padding(horizontal = 18.dp)) {
+                            Text("Продолжить тест · $resumableTest")
+                        }
+                    }
+                    SubjectPicker(state.selectedSubject, state.home.decks.any(Deck::isLocal), onSubjectSelected)
+                }
+                if (state.deckLoadError) {
+                    item("deckError") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 22.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Не удалось загрузить свои наборы", color = Muted, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onReloadDecks) { Text("Повторить") }
                         }
                     }
                 }
+                if (state.visibleDecks.isEmpty()) {
+                    item("empty") {
+                        Text(
+                            "В этой категории пока нет наборов",
+                            color = Muted,
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
+                        )
+                    }
+                }
+                items(state.visibleDecks.size, key = { state.visibleDecks[it].id }) { index ->
+                    val deck = state.visibleDecks[index]
+                    DeckRow(
+                        deck = deck, onOpen = { onOpenMaterial(deck.id, it) },
+                        onEdit = { onEditDeck(deck.id) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
+                item("footer") { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
@@ -239,9 +178,9 @@ internal fun ReviewHero(state: HomeState, onStartReview: () -> Unit, onReload: (
             )
         }
         if (state.reviewLoadError) {
-            Button(onClick = onReload) { Text("Повторить") }
+            StudyButton(onClick = onReload) { Text("Повторить") }
         } else if (state.schedule != null) {
-            Button(
+            StudyButton(
                 onClick = onStartReview,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
             ) {
@@ -368,7 +307,7 @@ private fun DeckHeading(onNewDeck: () -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
-        OutlinedButton(onClick = onNewDeck, contentPadding = PaddingValues(horizontal = 11.dp)) {
+        StudyOutlinedButton(onClick = onNewDeck, contentPadding = PaddingValues(horizontal = 11.dp)) {
             Text("+ Новый набор", fontSize = 12.sp)
         }
     }
@@ -387,12 +326,7 @@ private fun DeckRow(deck: Deck, onOpen: (StudyMaterial) -> Unit, onEdit: () -> U
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier.size(40.dp).background(adaptiveTint(appearance.tint), RoundedCornerShape(13.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(painterResource(appearance.icon), null, tint = Ink, modifier = Modifier.size(20.dp))
-            }
+            DeckIconBadge(deck.displayIcon, describe = true)
             Column(Modifier.weight(1f)) {
                 Text(
                     deck.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -434,7 +368,7 @@ private fun DeckAction(
     onOpen: (StudyMaterial) -> Unit
 ) {
     val cards = material == StudyMaterial.CARDS
-    Button(
+    StudyButton(
         onClick = { onOpen(material) },
         enabled = enabled,
         modifier = modifier,
@@ -452,69 +386,15 @@ private fun DeckAction(
     }
 }
 
-@Composable
-private fun HomeBar(selected: HomeSection, navigate: (HomeSection) -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().background(Paper)
-            .padding(horizontal = 18.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        BoxWithConstraints(
-            Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(CircleShape).background(Ink)
-                .padding(horizontal = 9.dp, vertical = 5.dp)
-        ) {
-            val tabWidth = maxWidth / HomeSection.entries.size
-            val indicator = animateDpAsState(
-                tabWidth * selected.ordinal, spring(dampingRatio = .82f, stiffness = 490f), label = "tab indicator"
-            )
-            Box(Modifier.matchParentSize()) {
-                Box(
-                    Modifier.offset { IntOffset(indicator.value.roundToPx(), 0) }
-                        .width(tabWidth).fillMaxHeight().background(Peach, CircleShape)
-                )
-            }
-            Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-                HomeSection.entries.forEach { section ->
-                    val active = section == selected
-                    val input = remember(section) { MutableInteractionSource() }
-                    val pressed by input.collectIsPressedAsState()
-                    val tint by animateColorAsState(if (active) Ink else Surface, tween(160), label = "tab icon")
-                    Column(
-                        modifier = Modifier.weight(1f).clip(CircleShape)
-                            .selectable(
-                                selected = active, role = Role.Tab, interactionSource = input,
-                                indication = LocalIndication.current, onClick = { navigate(section) }
-                            )
-                            .padding(vertical = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-                    ) {
-                        Icon(
-                            painterResource(section.icon), null, tint = tint,
-                            modifier = Modifier.size(19.dp).studyPress(pressed)
-                        )
-                        Text(
-                            section.label, color = tint, fontSize = 11.sp, lineHeight = 14.sp,
-                            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 private data class SubjectAppearance(
     val label: String,
-    val fullLabel: String,
-    val icon: Int,
-    val tint: Color
+    val fullLabel: String
 )
 
 private fun Subject.appearance(): SubjectAppearance = when (this) {
-    Subject.PROGRAMMING -> SubjectAppearance("Код", "Программирование", R.drawable.ic_code, Color(0xFFFFE3D2))
-    Subject.DATABASES -> SubjectAppearance("Базы", "Базы данных", R.drawable.ic_dns, Color(0xFFEEE7F7))
-    Subject.ARCHITECTURE -> SubjectAppearance("Архитектура", "Проектирование ПО", R.drawable.ic_layers, Color(0xFFFFEDCE))
-    Subject.ENGLISH -> SubjectAppearance("Английский", "Иностранный язык", R.drawable.ic_translate, Color(0xFFE4EFE9))
-    Subject.OTHER -> SubjectAppearance("Другие", "", R.drawable.ic_folder_open, Color(0xFFF0E8F5))
+    Subject.PROGRAMMING -> SubjectAppearance("Код", "Программирование")
+    Subject.DATABASES -> SubjectAppearance("Базы", "Базы данных")
+    Subject.ARCHITECTURE -> SubjectAppearance("Архитектура", "Проектирование ПО")
+    Subject.ENGLISH -> SubjectAppearance("Английский", "Иностранный язык")
+    Subject.OTHER -> SubjectAppearance("Другие", "")
 }

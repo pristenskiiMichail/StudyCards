@@ -1,6 +1,5 @@
 package ru.uk01.studycards.presentation.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -27,7 +25,7 @@ import ru.uk01.studycards.presentation.theme.Ink
 
 @Composable
 internal fun DeckEditorLoading(failed: Boolean, onRetry: () -> Unit, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+    StudyBackHandler(onBack = onBack)
     EditorFrame("Изменить набор", onBack) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (failed) {
@@ -37,7 +35,7 @@ internal fun DeckEditorLoading(failed: Boolean, onRetry: () -> Unit, onBack: () 
                     modifier = Modifier.padding(15.dp)
                 ) {
                     Text("Не удалось открыть набор", color = Ink)
-                    Button(onClick = onRetry) { Text("Повторить") }
+                    StudyButton(onClick = onRetry) { Text("Повторить") }
                 }
             } else {
                 CircularProgressIndicator(color = Ink)

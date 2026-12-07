@@ -5,12 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.dp
 
 internal val HeaderInk = Color(0xFF1C192A)
 internal val HeaderText = Color(0xFFFFFEFD)
@@ -49,20 +45,3 @@ fun StudyTheme(content: @Composable () -> Unit) {
 @Composable
 internal fun adaptiveTint(light: Color): Color =
     if (isSystemInDarkTheme()) lerp(light, Paper, .80f) else light
-
-internal fun Modifier.studyHeaderBackground() = drawBehind {
-    val width = size.width
-    val edge = size.height - 17.dp.toPx()
-    drawPath(
-        path = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(width, 0f)
-            lineTo(width, edge)
-            cubicTo(width * .92f, edge - 4.dp.toPx(), width * .85f, size.height, width * .71f, size.height)
-            cubicTo(width * .55f, size.height, width * .48f, edge - 6.dp.toPx(), width * .32f, edge - 3.dp.toPx())
-            cubicTo(width * .18f, edge, width * .10f, size.height, 0f, size.height)
-            close()
-        },
-        color = HeaderInk
-    )
-}

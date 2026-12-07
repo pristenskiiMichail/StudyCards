@@ -1,6 +1,5 @@
 package ru.uk01.studycards.presentation.test
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,13 +24,13 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -45,11 +43,10 @@ import androidx.compose.ui.unit.sp
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.data.media.PhotoTarget
 import ru.uk01.studycards.data.media.StudyPhotoSlot
-import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.library.AttachmentChange
+import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.library.SavedDeckItem
 import ru.uk01.studycards.domain.test.QuestionDifficulty
 import ru.uk01.studycards.domain.test.QuestionType
@@ -57,11 +54,14 @@ import ru.uk01.studycards.domain.test.TestQuestion
 import ru.uk01.studycards.domain.test.booleanChoices
 import ru.uk01.studycards.presentation.components.EditorField
 import ru.uk01.studycards.presentation.components.EditorPhotoField
+import ru.uk01.studycards.presentation.components.StudyBackHandler
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.components.rememberEditorPhotoDraft
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 @Composable
 internal fun QuestionEditorScreen(
@@ -156,7 +156,7 @@ internal fun QuestionEditorScreen(
             if (dirty) confirmExit = true else exit()
         }
     }
-    BackHandler(onBack = requestBack)
+    StudyBackHandler(onBack = requestBack)
 
     StudyFrame(
         title = if (index == null) "Новый вопрос" else "Изменить вопрос",
@@ -293,7 +293,7 @@ internal fun QuestionEditorScreen(
                         Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
                             modifier = Modifier.padding(bottom = 4.dp))
                     }
-                    Button(
+                    StudyButton(
                         onClick = {
                             submitted = true
                             focus.clearFocus()
