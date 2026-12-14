@@ -1,11 +1,13 @@
 package ru.uk01.studycards.presentation.components.mascot
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -120,12 +122,110 @@ private fun CatAction.pose(beat: CatBeat): CatPose {
     }
 }
 
-internal fun DrawScope.drawCatScene(action: CatAction, face: ImageBitmap, progress: Float, dark: Boolean) {
-    val beat = CatBeat(progress)
-    val pose = action.pose(beat)
+private data class VariantFrame(
+    val pose: CatPose,
+    val propCenter: Offset,
+    val propAngle: Float,
+    val amount: Float,
+    val visibility: Float
+)
+
+private fun CatGesture.frame(rest: CatPose, progress: Float): VariantFrame {
+    val lift = CatBeat(progress).lift
+    val work = easePhase(.28f, .72f, progress)
+    val bounce = sin(PI * work).toFloat()
+    val swing = wave(work * 1.7f)
+    val knocks = wave(work).let { it * it }
+    val active = when (this) {
+        CatGesture.PRESS -> rest.copy(stand = .35f, lean = 9f, tilt = 13f,
+            rightPaw = Offset(73f, 56f + 18f * work))
+        CatGesture.PULL -> rest.copy(hip = rest.hip - 3f * work, stand = .43f, lean = -3f,
+            tilt = -10f, rightPaw = Offset(80f - 18f * work, 69f - 7f * work))
+        CatGesture.LIFT -> rest.copy(stand = .76f, lean = 1f, tilt = -9f,
+            rightPaw = Offset(64f + 9f * work, 73f - 29f * work))
+        CatGesture.TOSS -> rest.copy(stand = .46f + .35f * bounce, tilt = 11f * bounce,
+            rightPaw = Offset(65f + 9f * work, 67f - 29f * bounce))
+        CatGesture.PEEK -> rest.copy(hip = rest.hip + 6f, stand = .05f + .39f * bounce,
+            lean = 7f, tilt = 20f - 17f * work, rightPaw = Offset(63f, 69f))
+        CatGesture.TAP -> rest.copy(stand = .54f - .23f * knocks, lean = 4f, tilt = 12f * knocks,
+            rightPaw = Offset(73f, 54f + 18f * knocks))
+        CatGesture.TRACE -> rest.copy(stand = .36f + .23f * work, lean = 4f, tilt = 8f * (1f - work),
+            rightPaw = Offset(57f + 23f * work, 77f - 16f * work - 5f * bounce))
+        CatGesture.TURN -> rest.copy(stand = .52f, lean = 8f * bounce, tilt = 15f * bounce,
+            rightPaw = Offset(64f + 12f * bounce, 73f - 15f * bounce))
+        CatGesture.HUG -> rest.copy(stand = .44f, tilt = -13f, leftPaw = Offset(36f, 69f),
+            rightPaw = Offset(56f, 68f))
+        CatGesture.INSPECT -> rest.copy(stand = .45f, lean = 9f, tilt = 17f,
+            rightPaw = Offset(76f - 18f * work, 70f - 19f * work))
+        CatGesture.WAVE -> rest.copy(stand = .81f, lean = -3f, tilt = -8f * swing,
+            rightPaw = Offset(66f + 12f * swing, 45f + 7f * swing * swing))
+        CatGesture.ALIGN -> rest.copy(stand = .46f, lean = 5f, tilt = 6f,
+            leftPaw = Offset(35f + 10f * work, 73f - 5f * work),
+            rightPaw = Offset(77f - 11f * work, 67f + 4f * work))
+        CatGesture.SWEEP -> rest.copy(stand = .25f, lean = 8f, tilt = 11f + 6f * swing,
+            rightPaw = Offset(70f + 12f * swing, 75f - 4f * bounce))
+    }
+    val pose = rest.reach(active, lift)
+    val paw = pose.rightPaw
+    val center = when (this) {
+        CatGesture.PRESS -> Offset(73f, 73f)
+        CatGesture.PEEK -> Offset(73f, 72f)
+        CatGesture.TAP -> Offset(73f, 70f)
+        CatGesture.TRACE -> Offset(71f, 73f)
+        CatGesture.HUG -> (pose.leftPaw + paw) / 2f - Offset(0f, 5f)
+        CatGesture.TOSS -> paw + Offset(8f * bounce, -19f * bounce - 5f)
+        CatGesture.ALIGN -> (pose.leftPaw + paw) / 2f - Offset(0f, 4f)
+        CatGesture.LIFT, CatGesture.WAVE -> paw + Offset(9f, -8f)
+        else -> paw + Offset(6f, -5f)
+    }
+    val angle = when (this) {
+        CatGesture.TURN -> 180f * work
+        CatGesture.WAVE -> 28f * swing
+        CatGesture.TAP -> 14f * wave(work * 2f) * bounce
+        CatGesture.TOSS -> 145f * work
+        CatGesture.PULL -> -18f * bounce
+        CatGesture.LIFT -> 9f * (1f - work)
+        else -> 0f
+    }
+    val visibility = easePhase(.14f, .36f, progress) * (1f - easePhase(.74f, 1f, progress))
+    return VariantFrame(pose, center, angle, work, visibility)
+}
+
+private inline fun DrawScope.withPropOpacity(opacity: Float, draw: () -> Unit) {
+    if (opacity <= 0f) return
+    if (opacity >= 1f) {
+        draw()
+        return
+    }
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(0f, 0f, 100f, 100f), Paint().apply { alpha = opacity })
+    try {
+        draw()
+    } finally {
+        canvas.restore()
+    }
+}
+
+internal fun DrawScope.drawCatScene(
+    action: CatAction,
+    face: ImageBitmap,
+    progress: Float,
+    dark: Boolean,
+    variant: CatVariant?,
+    previousAction: CatAction,
+    transition: Float
+) {
+    val variantFrame = variant?.gesture?.frame(action.pose(CatBeat(1f)), progress)
+    val beat = CatBeat(if (variantFrame == null) progress else 1f)
+    val targetPose = variantFrame?.pose ?: action.pose(beat)
+    val pose = if (transition < 1f) {
+        previousAction.pose(CatBeat(1f)).reach(targetPose, transition)
+    } else targetPose
     val side = size.minDimension
     val neck = Offset(pose.hip + pose.lean, 59f - 19f * pose.stand)
-    val jump = if (action == CatAction.TEST_CORRECT) {
+    val propInPaws = variant?.gesture == CatGesture.HUG || variant?.gesture == CatGesture.ALIGN
+    val sharedQuizProp = previousAction.isQuiz && action.isQuiz && transition < 1f
+    val jump = if (action == CatAction.TEST_CORRECT && variant == null) {
         10f * easePhase(.24f, .44f, progress) * (1f - easePhase(.44f, .73f, progress))
     } else 0f
     withTransform({
@@ -142,11 +242,27 @@ internal fun DrawScope.drawCatScene(action: CatAction, face: ImageBitmap, progre
             )
         }
         drawOval(CatInk.copy(alpha = .12f - jump * .004f), Offset(pose.hip - 23f, 86f), Size(47f, 6f))
-        drawSceneProp(action, beat, pose.rightPaw)
+        val propVisibility = if (variant?.prop == CatProp.PAW) 0f else variantFrame?.visibility ?: 0f
+        if (sharedQuizProp) {
+            drawSceneProp(action, beat, pose.rightPaw)
+        } else {
+            withPropOpacity(1f - transition) {
+                drawSceneProp(previousAction, CatBeat(1f), pose.rightPaw)
+            }
+            withPropOpacity(transition * (1f - propVisibility)) {
+                drawSceneProp(action, beat, pose.rightPaw)
+            }
+        }
+        val paintVariant: () -> Unit = {
+            if (variant != null && variantFrame != null) withPropOpacity(variantFrame.visibility) {
+                drawVariantProp(variant, variantFrame.propCenter, variantFrame.propAngle, variantFrame.amount, pose.rightPaw)
+            }
+        }
+        if (!propInPaws) paintVariant()
         translate(top = -jump) {
             drawTorso(pose, neck, beat)
-            drawForeleg(neck + Offset(-10f, 10f), pose.leftPaw, -1)
-            if (!action.isQuiz) drawForeleg(neck + Offset(9f, 11f), pose.rightPaw, 1)
+            if (!propInPaws) drawForeleg(neck + Offset(-10f, 10f), pose.leftPaw, -1)
+            if (!propInPaws && !action.isQuiz) drawForeleg(neck + Offset(9f, 11f), pose.rightPaw, 1)
             rotate(pose.tilt, neck) {
                 drawImage(
                     image = face,
@@ -155,9 +271,14 @@ internal fun DrawScope.drawCatScene(action: CatAction, face: ImageBitmap, progre
                     filterQuality = FilterQuality.Medium
                 )
             }
-            if (action.isQuiz) drawForeleg(neck + Offset(9f, 11f), pose.rightPaw, 1)
+            if (propInPaws) {
+                paintVariant()
+                drawForeleg(neck + Offset(-10f, 10f), pose.leftPaw, -1)
+            }
+            if (propInPaws || action.isQuiz) drawForeleg(neck + Offset(9f, 11f), pose.rightPaw, 1)
         }
-        drawSceneAccent(action, beat, neck)
+        withPropOpacity(1f - transition) { drawSceneAccent(previousAction, CatBeat(1f), neck) }
+        withPropOpacity(transition * (1f - propVisibility)) { drawSceneAccent(action, beat, neck) }
     }
 }
 

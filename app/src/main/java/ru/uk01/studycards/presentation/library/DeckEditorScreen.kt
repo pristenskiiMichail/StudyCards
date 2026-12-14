@@ -1,6 +1,5 @@
 package ru.uk01.studycards.presentation.library
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,16 +17,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,16 +38,20 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.library.DeckDraft
+import ru.uk01.studycards.domain.library.DeckIcon
 import ru.uk01.studycards.domain.library.Flashcard
 import ru.uk01.studycards.presentation.components.EditorField
 import ru.uk01.studycards.presentation.components.EditorFrame
+import ru.uk01.studycards.presentation.components.StudyBackHandler
+import ru.uk01.studycards.presentation.components.StudyButton
+import ru.uk01.studycards.presentation.components.displayIcon
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
 import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Peach
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 
 @Composable
 internal fun DeckEditorScreen(
@@ -62,12 +64,14 @@ internal fun DeckEditorScreen(
     val initialSubject = deck?.subjectName.orEmpty()
     val initialTopic = deck?.topic.orEmpty()
     val initialDescription = deck?.description.orEmpty()
+    val initialIcon = deck?.displayIcon ?: DeckIcon.FOLDER
     val canAddCard = deck?.preview?.cards.isNullOrEmpty()
     val creationKey = rememberSaveable(deck?.id) { UUID.randomUUID().toString() }
     var title by rememberSaveable(deck?.id) { mutableStateOf(initialTitle) }
     var subject by rememberSaveable(deck?.id) { mutableStateOf(initialSubject) }
     var topic by rememberSaveable(deck?.id) { mutableStateOf(initialTopic) }
     var description by rememberSaveable(deck?.id) { mutableStateOf(initialDescription) }
+    var icon by rememberSaveable(deck?.id) { mutableStateOf(initialIcon) }
     var firstCard by rememberSaveable(deck?.id) { mutableStateOf(false) }
     var term by rememberSaveable(deck?.id) { mutableStateOf("") }
     var definition by rememberSaveable(deck?.id) { mutableStateOf("") }
@@ -78,19 +82,19 @@ internal fun DeckEditorScreen(
     val includeCard = canAddCard && firstCard
     val focusManager = LocalFocusManager.current
     val dirty = title != initialTitle || subject != initialSubject || topic != initialTopic ||
-        description != initialDescription || term.isNotBlank() || definition.isNotBlank()
+        description != initialDescription || icon != initialIcon || term.isNotBlank() || definition.isNotBlank()
     val requestExit: () -> Unit = {
         if (!pending) {
             if (dirty) confirmExit = true else onBack()
         }
     }
-    BackHandler(onBack = requestExit)
+    StudyBackHandler(onBack = requestExit)
 
     LaunchedEffect(pending) {
         if (!pending) return@LaunchedEffect
         try {
             val card = if (includeCard) Flashcard(term, definition) else null
-            val saved = onSave(deck?.id, creationKey, DeckDraft(title, subject, topic, description, card))
+            val saved = onSave(deck?.id, creationKey, DeckDraft(title, subject, topic, description, card, icon))
             onSaved(saved.id)
         } catch (error: CancellationException) {
             throw error
@@ -115,6 +119,7 @@ internal fun DeckEditorScreen(
                         "Название *", title, { title = it }, !pending,
                         error = if (submitted && title.isBlank()) "Введи название набора" else null
                     )
+                    DeckIconPicker(icon, enabled = !pending) { icon = it }
                     EditorField("Предмет", subject, { subject = it }, !pending)
                     EditorField("Тема", topic, { topic = it }, !pending)
                     EditorField("Описание", description, { description = it }, !pending, multiline = true)
@@ -161,7 +166,7 @@ internal fun DeckEditorScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ContentCat(CatAction.DECK_EDITOR, size = 62.dp)
-                        Button(
+                        StudyButton(
                             onClick = {
                                 submitted = true
                                 focusManager.clearFocus()

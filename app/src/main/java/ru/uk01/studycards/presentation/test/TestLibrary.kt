@@ -1,7 +1,6 @@
 package ru.uk01.studycards.presentation.test
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,10 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,15 +26,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.uk01.studycards.R
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.domain.library.Deck
-import ru.uk01.studycards.presentation.components.StudyList
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
+import ru.uk01.studycards.presentation.components.StudyList
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
 import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 @Composable
 internal fun TestLibrary(
@@ -66,7 +66,7 @@ internal fun TestLibrary(
                             modifier = Modifier.weight(1f)
                         )
                         ContentCat(CatAction.TEST_LIBRARY, size = 56.dp)
-                        OutlinedButton(onClick = { onEditQuestion(null) }) { Text("+ Вопрос") }
+                        StudyOutlinedButton(onClick = { onEditQuestion(null) }) { Text("+ Вопрос") }
                     }
                     if (questions.isEmpty()) {
                         Text(
@@ -76,7 +76,7 @@ internal fun TestLibrary(
                                 .border(1.dp, Outline, shape).padding(16.dp)
                         )
                     } else {
-                        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        StudyButton(onClick = onStart, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text("Настроить тест")
                         }
                     }

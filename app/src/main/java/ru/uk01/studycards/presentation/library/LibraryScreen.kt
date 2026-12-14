@@ -15,17 +15,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,22 +31,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.domain.library.CardLink
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.review.ReviewKey
 import ru.uk01.studycards.domain.review.isLearned
 import ru.uk01.studycards.domain.review.learnedPercent
+import ru.uk01.studycards.presentation.components.DeckIconBadge
 import ru.uk01.studycards.presentation.components.EditorField
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
 import ru.uk01.studycards.presentation.components.StudyList
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
+import ru.uk01.studycards.presentation.components.displayIcon
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.home.HomeState
 import ru.uk01.studycards.presentation.home.StudyMaterial
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
 import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 private enum class LibraryPage(val title: String) {
     ACTIVE("Наборы"), FAVORITES("Избранное"), ARCHIVE("Архив")
@@ -111,7 +113,7 @@ internal fun LibraryScreen(
             if (page == LibraryPage.ACTIVE) {
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onNew, modifier = Modifier.weight(1f)) { Text("+ Набор") }
+                        StudyOutlinedButton(onNew, modifier = Modifier.weight(1f)) { Text("+ Набор") }
                         TextButton(onClick = { byProgress = !byProgress }) {
                             Text(if (byProgress) "По прогрессу ▾" else "По дате ▾")
                         }
@@ -133,7 +135,13 @@ internal fun LibraryScreen(
             items(deckMatches, key = { "deck/${it.id}" }) { deck ->
                 val known = studied[deck.id] ?: 0
                 LibraryPanel(Modifier.animateItem()) {
-                    Text(deck.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DeckIconBadge(deck.displayIcon, size = 36.dp, describe = true)
+                        Text(deck.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    }
                     Text(
                         "Карточки · ${deck.cardCount}   Тесты · ${deck.questionCount}",
                         color = Muted, fontSize = 13.sp
@@ -142,10 +150,10 @@ internal fun LibraryScreen(
                         color = Muted, fontSize = 13.sp)
                     if (!deck.archived) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Button(onClick = { onOpen(deck.id, StudyMaterial.CARDS, 0) }, modifier = Modifier.weight(1f)) {
+                            StudyButton(onClick = { onOpen(deck.id, StudyMaterial.CARDS, 0) }, modifier = Modifier.weight(1f)) {
                                 Text("Карточки")
                             }
-                            OutlinedButton(
+                            StudyOutlinedButton(
                                 onClick = { onOpen(deck.id, StudyMaterial.TESTS, 0) },
                                 enabled = deck.isLocal || deck.questionCount > 0, modifier = Modifier.weight(1f)
                             ) { Text("Тесты") }

@@ -10,42 +10,45 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.data.media.PhotoTarget
 import ru.uk01.studycards.data.media.StudyPhotoSlot
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.review.ReviewKey
+import ru.uk01.studycards.presentation.components.LearningPages
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyCardTurn
-import ru.uk01.studycards.presentation.components.LearningBody
 import ru.uk01.studycards.presentation.components.StudyFrame
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
 import ru.uk01.studycards.presentation.components.StudyPhotoPanel
 import ru.uk01.studycards.presentation.components.StudyProgress
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.CatStory
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
+import ru.uk01.studycards.presentation.components.mascot.StoryCat
+import ru.uk01.studycards.presentation.components.mascot.rememberCatStoryFrames
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
 import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Paper
 import ru.uk01.studycards.presentation.theme.Peach
 import ru.uk01.studycards.presentation.theme.Surface
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 @Composable
 internal fun CardsScreen(
@@ -60,16 +63,19 @@ internal fun CardsScreen(
     onDelete: ((Int) -> Unit)? = null
 ) {
     val cards = deck.preview.cards
-    val displayIndex = index.coerceIn(0, cards.lastIndex.coerceAtLeast(0))
-    val card = cards.getOrNull(displayIndex)
-    var revealed by rememberSaveable(deck.id, card?.position, displayIndex) { mutableStateOf(false) }
+    val selectedIndex = index.coerceIn(0, cards.lastIndex.coerceAtLeast(0))
+    val avalanche = if (cards.isNotEmpty()) rememberCatStoryFrames(CatStory.CARDS) else null
 
     StudyFrame(
         title = "Карточки",
         subtitle = deck.title,
-        onBack = onBack
+        onBack = onBack,
+        progress = if (cards.isEmpty()) null else (selectedIndex + 1f) / cards.size,
+        headerPageIndex = selectedIndex
     ) {
-        LearningBody(displayIndex) {
+        LearningPages(selectedIndex, index = { it }) { displayIndex ->
+            val card = cards.getOrNull(displayIndex)
+            var revealed by rememberSaveable(deck.id, card?.position, displayIndex) { mutableStateOf(false) }
             if (onEdit != null) {
                 DeckDetails(deck, onEdit)
             }
@@ -79,27 +85,29 @@ internal fun CardsScreen(
                     Text("В наборе пока нет карточек", color = Muted)
                 }
                 if (onEditCard != null) {
-                    Button(onClick = { onEditCard(null) }) { Text("Добавить первую карточку") }
+                    StudyButton(onClick = { onEditCard(null) }) { Text("Добавить первую карточку") }
                 }
             } else {
                 if (onEditCard != null) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Button(
+                        StudyButton(
                             onClick = { onEditCard(null) },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = Ink)
                         ) {
                             Text("+ Карточка", fontSize = 13.sp)
                         }
-                        OutlinedButton(onClick = { onEditCard(displayIndex) }, modifier = Modifier.weight(1f)) {
+                        StudyOutlinedButton(onClick = { onEditCard(displayIndex) }, modifier = Modifier.weight(1f)) {
                             Text("Изменить карточку", fontSize = 13.sp)
                         }
                     }
                 }
                 StudyProgress(
                     if (deck.isLocal) "Карточка" else "Примеры карточек",
-                    displayIndex, cards.size, mascot = CatAction.CARDS
-                )
+                    displayIndex, cards.size
+                ) {
+                    StoryCat(CatStory.CARDS, Modifier.width(114.dp), frames = avalanche)
+                }
                 val shape = RoundedCornerShape(25.dp)
                 Box(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 5.dp)) {
                     Box(Modifier.matchParentSize().offset(4.dp, 5.dp).background(Peach, shape))
@@ -145,7 +153,7 @@ internal fun CardsScreen(
                             StudyPhotoSlot(deck.id, PhotoTarget.CARD, deck.cardPosition(displayIndex)),
                             card.photo, editable = onEditCard == null
                         )
-                        Button(
+                        StudyButton(
                             onClick = { revealed = !revealed },
                             colors = ButtonDefaults.buttonColors(containerColor = Peach, contentColor = Ink)
                         ) {
@@ -164,19 +172,13 @@ internal fun CardsScreen(
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            onIndexChange(displayIndex - 1)
-                            revealed = false
-                        },
+                    StudyOutlinedButton(
+                        onClick = { onIndexChange(displayIndex - 1) },
                         enabled = displayIndex > 0,
                         modifier = Modifier.weight(1f)
                     ) { Text("Предыдущая") }
-                    Button(
-                        onClick = {
-                            onIndexChange(displayIndex + 1)
-                            revealed = false
-                        },
+                    StudyButton(
+                        onClick = { onIndexChange(displayIndex + 1) },
                         enabled = displayIndex < cards.lastIndex,
                         modifier = Modifier.weight(1f)
                     ) { Text("Следующая") }

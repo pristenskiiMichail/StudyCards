@@ -62,7 +62,7 @@ internal object StudyReminders {
             val reviews = LocalReviewRepository(context)
             val reminders = reviews.loadSchedule(emptyList()).asSequence().filter {
                 val deck = decks[it.key.deckId]
-                deck != null && deck.cardIndex(it.key.cardIndex) >= 0
+                it.grade != null && deck != null && deck.cardIndex(it.key.cardIndex) >= 0
             }.groupBy { it.dueDate(zone) }.map { (date, cards) ->
                 Reminder("due", date, "Пора повторять", "На сегодня запланировано карточек · ${cards.size}")
             }

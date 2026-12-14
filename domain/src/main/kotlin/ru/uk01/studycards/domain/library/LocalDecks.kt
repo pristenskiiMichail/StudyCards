@@ -8,7 +8,8 @@ data class DeckDraft(
     val subject: String,
     val topic: String,
     val description: String,
-    val firstCard: Flashcard? = null
+    val firstCard: Flashcard? = null,
+    val icon: DeckIcon? = null
 ) {
     fun normalized(): DeckDraft {
         val card = firstCard?.normalized()

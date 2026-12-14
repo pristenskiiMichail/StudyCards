@@ -1,5 +1,8 @@
 package ru.uk01.studycards.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -18,10 +22,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,8 +40,9 @@ import ru.uk01.studycards.presentation.components.mascot.StudyCat
 import ru.uk01.studycards.presentation.theme.HeaderInk
 import ru.uk01.studycards.presentation.theme.HeaderPeach
 import ru.uk01.studycards.presentation.theme.HeaderText
+import ru.uk01.studycards.presentation.theme.Ink
+import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Paper
-import ru.uk01.studycards.presentation.theme.studyHeaderBackground
 
 @Composable
 internal fun StudyFrame(
@@ -45,14 +52,21 @@ internal fun StudyFrame(
     backDescription: String = "Назад к наборам",
     status: String? = null,
     headerCat: CatAction? = null,
+    progress: Float? = null,
+    headerPageIndex: Int? = null,
     content: @Composable () -> Unit
 ) {
+    val wave = if (headerPageIndex == null) LocalStudyHeaderWave.current else {
+        rememberStudyHeaderWave(headerPageIndex, strength = .84f) { from, to -> to.compareTo(from) }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(Paper)) {
         val compact = maxWidth < 360.dp || maxHeight < 540.dp
         val artSize = if (compact) 78.dp else 104.dp
         Column(Modifier.fillMaxSize()) {
             Box(
-                modifier = Modifier.fillMaxWidth().studyHeaderBackground().statusBarsPadding()
+                modifier = Modifier.fillMaxWidth().studyHeaderBackground(wave)
+                    .animateContentSize(tween(265, easing = StudyEaseOut), alignment = Alignment.TopCenter)
+                    .statusBarsPadding()
                     .padding(top = 6.dp, bottom = 20.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -93,10 +107,12 @@ internal fun StudyFrame(
                                 )
                             }
                             if (subtitle != null) {
-                                Text(
-                                    subtitle, color = HeaderPeach, fontSize = 13.sp, lineHeight = 17.sp,
-                                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
-                                )
+                                AnimatedStudyFace(subtitle) { detail ->
+                                    Text(
+                                        detail, color = HeaderPeach, fontSize = 13.sp, lineHeight = 17.sp,
+                                        fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             if (status != null) {
                                 Text(
@@ -118,7 +134,17 @@ internal fun StudyFrame(
                     }
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().studyEntrance()) {
+            if (progress != null) {
+                val position = animateFloatAsState(
+                    progress, tween(StudyMotionDuration, easing = StudyEaseOut), label = "study position"
+                )
+                LinearProgressIndicator(
+                    progress = { position.value }, color = Ink, trackColor = Outline,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 490.dp).fillMaxWidth()
+                        .padding(horizontal = 20.dp).height(4.dp).clip(CircleShape)
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {
                 content()
             }
         }

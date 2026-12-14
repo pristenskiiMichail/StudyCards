@@ -56,7 +56,7 @@ data class HomeState(
         val active = activeDecks.map(Deck::id).toSet()
         return schedule.orEmpty().filter { card ->
             val due = card.dueDate(zone)
-            card.key.deckId in active && (due == date || (date == today && due.isBefore(today)))
+            card.grade != null && card.key.deckId in active && (due == date || (date == today && due.isBefore(today)))
         }
     }
 
@@ -154,15 +154,10 @@ class HomeViewModel(
 
     suspend fun archive(id: Long, archived: Boolean) = changeLibrary { decks.archiveDeck(id, archived) }
 
-    suspend fun deleteDeck(id: Long) = changeLibrary {
-        decks.deleteDeck(id)
-        reviews.forget(id)
-    }
+    suspend fun deleteDeck(id: Long) = changeLibrary { decks.deleteDeck(id) }
 
-    suspend fun deleteItem(id: Long, position: Int, question: Boolean) = changeLibrary {
-        decks.deleteItem(id, position, question)
-        if (!question) reviews.forget(id, position)
-    }
+    suspend fun deleteItem(id: Long, position: Int, question: Boolean) =
+        changeLibrary { decks.deleteItem(id, position, question) }
 
     suspend fun favorite(key: ReviewKey, selected: Boolean) = changeLibrary { decks.setFavorite(key, selected) }
 

@@ -40,7 +40,6 @@ data class ReviewSession(val id: String, val finishedAt: Long, val durationMilli
 interface ReviewRepository {
     suspend fun loadSchedule(initial: List<ScheduledCard>): List<ScheduledCard>
     suspend fun record(event: CardReview): ScheduledCard
-    suspend fun forget(deckId: Long, cardIndex: Int? = null)
     suspend fun readSessions(): List<ReviewSession>
     suspend fun saveSession(session: ReviewSession)
 }

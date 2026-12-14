@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Google Material Icons (Rounded), converted to Android VectorDrawable. Apache-2.0. https://github.com/google/material-design-icons -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24"
-    android:autoMirrored="false">
-    <path android:fillColor="#FF000000" android:pathData="M12.6 18.06c-.36.28-.87.28-1.23 0l-6.15-4.78c-.36-.28-.86-.28-1.22 0-.51.4-.51 1.17 0 1.57l6.76 5.26c.72.56 1.73.56 2.46 0l6.76-5.26c.51-.4.51-1.17 0-1.57l-.01-.01c-.36-.28-.86-.28-1.22 0l-6.15 4.79zm.63-3.02l6.76-5.26c.51-.4.51-1.18 0-1.58l-6.76-5.26c-.72-.56-1.73-.56-2.46 0L4.01 8.21c-.51.4-.51 1.18 0 1.58l6.76 5.26c.72.56 1.74.56 2.46-.01z" />
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:pathData="M6 4.5 L17.8 2.8 Q19.6 2.5 19.8 4.4 L21.6 16.1 Q21.8 17.8 20.3 18.1 M5 7 H16.8 Q18.4 7 18.4 8.6 V19.2 Q18.4 21 16.8 21 H5 Q3.3 21 3.3 19.2 V8.6 Q3.3 7 5 7 Z M6.9 17.4 H14.8"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M7.2 13.7 L7.5 10.3 L9.3 11.8 Q10.8 11.3 12.2 11.8 L14 10.3 L14.4 13.7 Q14.5 15.5 10.8 15.5 Q7.1 15.5 7.2 13.7 Z M9.5 12.8 A.58 .67 0 1 0 9.5 14.14 A.58 .67 0 1 0 9.5 12.8 Z M12.1 12.8 A.58 .67 0 1 0 12.1 14.14 A.58 .67 0 1 0 12.1 12.8 Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
 </vector>

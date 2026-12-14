@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,23 +14,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,17 +42,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.uk01.studycards.R
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.data.media.PhotoTarget
 import ru.uk01.studycards.data.media.StudyPhotoSlot
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.test.AnswerOutcome
 import ru.uk01.studycards.domain.test.GradedAnswer
 import ru.uk01.studycards.domain.test.TestResult
-import ru.uk01.studycards.presentation.components.StudyList
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
+import ru.uk01.studycards.presentation.components.StudyList
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
 import ru.uk01.studycards.presentation.components.StudyPhotoPanel
 import ru.uk01.studycards.presentation.components.StudyReveal
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.CatStory
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
+import ru.uk01.studycards.presentation.components.mascot.StoryCat
 import ru.uk01.studycards.presentation.components.timeLabel
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
@@ -61,7 +65,6 @@ import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Paper
 import ru.uk01.studycards.presentation.theme.Surface
 import ru.uk01.studycards.presentation.theme.adaptiveTint
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 private val ResultTint = Color(0xFFFFE1D0)
 private val SuccessTint = Color(0xFFE1EEE4)
@@ -73,10 +76,12 @@ internal fun TestResultScreen(
     result: TestResult,
     onBack: () -> Unit,
     onRetryMistakes: (() -> Unit)?,
+    noRetryQuestions: Boolean,
     onRestart: (() -> Unit)?,
     onOpenProgress: () -> Unit,
     onRetrySave: (() -> Unit)?,
-    showPhotos: Boolean = true
+    showPhotos: Boolean = true,
+    celebratePerfectScore: Boolean = false
 ) {
     var mistakesOnly by rememberSaveable { mutableStateOf(result.mistakes.isNotEmpty()) }
     var openQuestion by rememberSaveable { mutableStateOf(result.mistakes.firstOrNull()?.questionIndex) }
@@ -91,7 +96,9 @@ internal fun TestResultScreen(
         StudyList {
             item("controls") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ScoreSummary(result)
+                    val perfect = celebratePerfectScore && result.answers.isNotEmpty() &&
+                        result.correctCount == result.answers.size
+                    ScoreSummary(result, perfect)
                     if (onRetrySave != null) {
                         Row(
                             Modifier.fillMaxWidth(),
@@ -106,19 +113,22 @@ internal fun TestResultScreen(
                     }
                     if (onRetryMistakes != null) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = onRetryMistakes, modifier = Modifier.weight(1.2f)) {
+                            StudyButton(onClick = onRetryMistakes, modifier = Modifier.weight(1.2f)) {
                                 Text("Повторить ошибки", fontSize = 13.sp)
                             }
                             if (onRestart != null) {
-                                OutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) {
+                                StudyOutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) {
                                     Text("Весь тест", fontSize = 13.sp)
                                 }
                             }
                         }
                     } else if (onRestart != null) {
-                        Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
+                        StudyButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
                             Text("Пройти заново")
                         }
+                    }
+                    if (noRetryQuestions) {
+                        Text("Нет вопросов для теста по ошибкам.", color = Muted, fontSize = 13.sp)
                     }
                     Row(
                         Modifier.fillMaxWidth(),
@@ -153,7 +163,7 @@ internal fun TestResultScreen(
 }
 
 @Composable
-private fun ScoreSummary(result: TestResult) {
+private fun ScoreSummary(result: TestResult, celebrate: Boolean) {
     val target = result.earnedPoints.toFloat() / result.maximumPoints.coerceAtLeast(1)
     val score = remember { Animatable(0f) }
     LaunchedEffect(target) {
@@ -169,8 +179,15 @@ private fun ScoreSummary(result: TestResult) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ContentCat(CatAction.TEST_RESULT, size = 72.dp)
+            Row(
+                Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (celebrate) {
+                    StoryCat(CatStory.PERFECT_TEST, Modifier.weight(1f, fill = false).width(112.dp), playOnEntry = true)
+                } else {
+                    ContentCat(CatAction.TEST_RESULT, size = 72.dp)
+                }
                 Text(
                     "${result.percentage}%", color = Ink, fontSize = 40.sp, lineHeight = 42.sp,
                     letterSpacing = (-1).sp, fontWeight = FontWeight.Bold

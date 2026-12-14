@@ -36,6 +36,36 @@ internal class PhotoJournal(context: Context, private val photos: LocalStudyPhot
         AtomicFile(importMarker(deckId)).delete()
     }
 
+    fun beginDeletion(deckId: Long, slot: StudyPhotoSlot? = null): File {
+        ensureDirectory()
+        val target = slot?.target?.name ?: "DECK"
+        val position = slot?.itemIndex ?: 0
+        val marker = File(directory, "$deckId-$target-$position.delete")
+        write(marker, "$deckId $target $position")
+        check(marker.isFile) { "Unable to save the deletion journal" }
+        return marker
+    }
+
+    fun pendingDeletions(): List<File> =
+        directory.listFiles { _, name -> name.endsWith(".delete") }.orEmpty().toList()
+
+    fun finishDeletion(
+        marker: File,
+        exists: (Long, StudyPhotoSlot?) -> Boolean,
+        forgetSchedule: (Long, Int?) -> Unit
+    ) {
+        val atomic = AtomicFile(marker)
+        val (deck, target, position) = atomic.readFully().toString(Charsets.UTF_8).split(' ')
+        val deckId = deck.toLong()
+        val slot = if (target == "DECK") null else StudyPhotoSlot(deckId, PhotoTarget.valueOf(target), position.toInt())
+        // The library is the commit record. A deletion interrupted before the commit leaves all related data intact.
+        if (!exists(deckId, slot)) {
+            if (slot?.target != PhotoTarget.QUESTION) forgetSchedule(deckId, slot?.itemIndex)
+            if (slot == null) photos.removeDeck(deckId) else photos.remove(slot)
+        }
+        atomic.delete()
+    }
+
     fun recover(isSaved: (String) -> Boolean, hasDeck: (Long) -> Boolean) {
         directory.listFiles().orEmpty().forEach { file ->
             when (file.extension) {

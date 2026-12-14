@@ -1,9 +1,9 @@
 package ru.uk01.studycards.presentation.progress
 
+import android.app.DatePickerDialog
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,7 +26,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,11 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +55,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import ru.uk01.studycards.R
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.domain.review.ReviewSession
 import ru.uk01.studycards.domain.review.dailyStudyTarget
 import ru.uk01.studycards.domain.review.learnedPercent
@@ -63,9 +62,14 @@ import ru.uk01.studycards.domain.test.StudyDay
 import ru.uk01.studycards.domain.test.TestAttempt
 import ru.uk01.studycards.domain.test.TestProgress
 import ru.uk01.studycards.domain.test.summarizeTestProgress
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
 import ru.uk01.studycards.presentation.components.StudyMotionDuration
 import ru.uk01.studycards.presentation.components.cards
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.CatStory
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
+import ru.uk01.studycards.presentation.components.mascot.StoryCat
 import ru.uk01.studycards.presentation.components.timeLabel
 import ru.uk01.studycards.presentation.home.HomeState
 import ru.uk01.studycards.presentation.theme.Ink
@@ -74,7 +78,6 @@ import ru.uk01.studycards.presentation.theme.Outline
 import ru.uk01.studycards.presentation.theme.Paper
 import ru.uk01.studycards.presentation.theme.Surface
 import ru.uk01.studycards.presentation.theme.adaptiveTint
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
 
 private val ProgressRussian = Locale.forLanguageTag("ru-RU")
 private val ProgressDayName = DateTimeFormatter.ofPattern("EE", ProgressRussian)
@@ -103,7 +106,7 @@ internal fun ProgressScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Не удалось открыть историю тестов", color = Ink)
-                Button(onClick = onRetry) { Text("Повторить") }
+                StudyButton(onClick = onRetry) { Text("Повторить") }
             }
             is ProgressState.Ready -> ProgressContent(state.attempts, home, onOpen)
         }
@@ -240,13 +243,26 @@ private fun PreparationPlanner(home: HomeState, today: LocalDate) {
 
 @Composable
 private fun Metrics(progress: TestProgress) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-        Metric(progress.attempts.size.toString(), "Тестов пройдено", MetricPeach, Modifier.weight(1f))
-        Metric(
-            if (progress.attempts.isEmpty()) "—" else "${progress.correctPercent}%",
-            "Верные ответы", MetricGreen, Modifier.weight(1f)
-        )
-        Metric(progress.streak.toString(), "Дней подряд", MetricLilac, Modifier.weight(1f))
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Metric(progress.attempts.size.toString(), "Тестов пройдено", MetricPeach, Modifier.weight(1f))
+            Metric(
+                if (progress.attempts.isEmpty()) "—" else "${progress.correctPercent}%",
+                "Верные ответы", MetricGreen, Modifier.weight(1f)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().background(adaptiveTint(MetricLilac), RoundedCornerShape(18.dp))
+                .padding(start = 15.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(progress.streak.toString(), color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Дней подряд", color = Ink, fontSize = 13.sp)
+            }
+            StoryCat(CatStory.STREAK, Modifier.width(132.dp), playOnEntry = progress.streak > 0)
+        }
     }
 }
 

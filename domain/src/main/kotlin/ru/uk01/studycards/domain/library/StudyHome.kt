@@ -20,7 +20,8 @@ data class Deck(
     val isLocal: Boolean = false,
     val archived: Boolean = false,
     val exchangeId: String = id.toString(),
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val icon: DeckIcon? = null
 ) {
     fun cardPosition(index: Int): Int = preview.cards[index].position.takeIf { it >= 0 } ?: index
     fun questionPosition(index: Int): Int = preview.questions[index].position.takeIf { it >= 0 } ?: index

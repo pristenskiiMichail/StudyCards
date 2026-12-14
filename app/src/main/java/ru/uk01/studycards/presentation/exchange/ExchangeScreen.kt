@@ -2,44 +2,44 @@ package ru.uk01.studycards.presentation.exchange
 
 import android.content.ClipData
 import android.content.Intent
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ru.uk01.studycards.presentation.components.mascot.CatAction
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.presentation.components.LearningBody
+import ru.uk01.studycards.presentation.components.StudyBackHandler
+import ru.uk01.studycards.presentation.components.StudyButton
 import ru.uk01.studycards.presentation.components.StudyFrame
+import ru.uk01.studycards.presentation.components.StudyOutlinedButton
+import ru.uk01.studycards.presentation.components.mascot.CatAction
+import ru.uk01.studycards.presentation.components.mascot.ContentCat
 import ru.uk01.studycards.presentation.home.HomeState
 import ru.uk01.studycards.presentation.theme.Ink
 import ru.uk01.studycards.presentation.theme.Muted
-import ru.uk01.studycards.presentation.components.mascot.ContentCat
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.Alignment
 
 @Composable
 internal fun ExchangeScreen(
@@ -60,7 +60,7 @@ internal fun ExchangeScreen(
     val close: () -> Unit = {
         if (!state.busy) { model.cancelPreview(); onBack() }
     }
-    BackHandler(onBack = close)
+    StudyBackHandler(onBack = close)
     LaunchedEffect(Unit) { model.refresh() }
     LaunchedEffect(state.shareFile) {
         state.shareFile?.let { uri ->
@@ -78,11 +78,11 @@ internal fun ExchangeScreen(
         if (uri != null && deck != null) model.export(uri, deck, home.links)
     }
     StudyFrame("Обмен наборами", null, close) {
-        LearningBody(0) {
+        LearningBody {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Импорт", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Button(onClick = { open.launch(arrayOf("*/*")) }, enabled = !state.busy && state.preview == null) {
+                    StudyButton(onClick = { open.launch(arrayOf("*/*")) }, enabled = !state.busy && state.preview == null) {
                         Text("Выбрать JSON или ZIP")
                     }
                 }
@@ -92,7 +92,7 @@ internal fun ExchangeScreen(
                 Text(pending.title, color = Ink, fontWeight = FontWeight.Bold)
                 Text("Карточки · ${pending.cards}   Вопросы · ${pending.questions}   Фото · ${pending.photos}", color = Muted)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Button(onClick = { model.commit(onImport) }, enabled = !state.busy) { Text("Импортировать") }
+                    StudyButton(onClick = { model.commit(onImport) }, enabled = !state.busy) { Text("Импортировать") }
                     TextButton(onClick = model::cancelPreview, enabled = !state.busy) { Text("Отмена") }
                 }
             }
@@ -102,7 +102,7 @@ internal fun ExchangeScreen(
             }
             Text("Экспорт", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Box {
-                OutlinedButton(onClick = { picking = true }, enabled = !state.busy && decks.isNotEmpty()) {
+                StudyOutlinedButton(onClick = { picking = true }, enabled = !state.busy && decks.isNotEmpty()) {
                     Text(deck?.title ?: "Выбрать набор")
                 }
                 DropdownMenu(picking, onDismissRequest = { picking = false }) {
@@ -112,11 +112,11 @@ internal fun ExchangeScreen(
                 }
             }
             if (deck != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Button(
+                StudyButton(
                     onClick = { create.launch(deck.title.replace(Regex("[\\\\/]"), "-") + ".zip") },
                     enabled = !state.busy, modifier = Modifier.weight(1f)
                 ) { Text("Сохранить ZIP") }
-                OutlinedButton(
+                StudyOutlinedButton(
                     onClick = { model.share(deck, home.links) },
                     enabled = !state.busy, modifier = Modifier.weight(1f)
                 ) { Text("Поделиться") }

@@ -2,6 +2,14 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FF000000"
-        android:pathData="M4,13a1,1 0,0 1,1 -1h2a1,1 0,0 1,1 1v6a1,1 0,0 1,-1 1H5a1,1 0,0 1,-1 -1z M10,9a1,1 0,0 1,1 -1h2a1,1 0,0 1,1 1v10a1,1 0,0 1,-1 1h-2a1,1 0,0 1,-1 -1z M16,5a1,1 0,0 1,1 -1h2a1,1 0,0 1,1 1v14a1,1 0,0 1,-1 1h-2a1,1 0,0 1,-1 -1z" />
+    <path
+        android:pathData="M3 20.5 H20.8 M5.5 17.5 V14.3 M10.2 17.5 V11.5 M14.9 17.5 V9.4 M19.6 17.5 V11.2 Q19.6 9.1 21.4 7.2"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M14.8 2.3 Q15.4 5.5 18.3 6.1 Q15.3 6.9 14.8 9.4 Q14 6.9 11.3 6.1 Q14 5.5 14.8 2.3 Z M6.1 5.9 Q6.5 7.7 8.2 8.1 Q6.5 8.5 6.1 10.4 Q5.5 8.5 3.9 8.1 Q5.5 7.7 6.1 5.9 Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
 </vector>

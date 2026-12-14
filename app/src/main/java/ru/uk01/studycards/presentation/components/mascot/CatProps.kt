@@ -231,6 +231,207 @@ internal fun DrawScope.drawSceneAccent(action: CatAction, beat: CatBeat, neck: O
     }
 }
 
+internal fun DrawScope.drawVariantProp(
+    variant: CatVariant,
+    center: Offset,
+    angle: Float,
+    amount: Float,
+    paw: Offset
+) {
+    val turnsOver = variant.gesture == CatGesture.TURN
+    val faceWidth = if (turnsOver) .12f + .88f * abs(cos(PI * amount)).toFloat() else 1f
+    rotate(if (turnsOver) 11f * sin(PI * amount).toFloat() else angle, center) {
+        when (variant.prop) {
+            CatProp.PIN -> {
+                panel(center, 24f, 21f)
+                ruled(center + Offset(1f, 0f), 11f, 2)
+                val pin = center + Offset(-5f, -16f + 10f * amount)
+                drawLine(CatInk, pin, pin + Offset(0f, 6f), 1.6f, StrokeCap.Round)
+                drawCircle(CatPeach, 3.3f, pin)
+            }
+            CatProp.CARD -> {
+                if (variant.gesture == CatGesture.ALIGN) {
+                    val gap = 24f - 14f * amount
+                    panel(center - Offset(gap / 2f, 0f), 15f, 23f, CatLilac)
+                    panel(center + Offset(gap / 2f, 0f), 15f, 23f)
+                } else {
+                    panel(center + Offset(-3f, 3f), 20f * faceWidth, 25f, CatLilac)
+                    panel(center, 22f * faceWidth, 27f, if (amount > .5f && turnsOver) CatLilac else CatIvory)
+                    if (faceWidth > .45f) ruled(center + Offset(0f, -4f), 12f * faceWidth, 3)
+                }
+            }
+            CatProp.PHOTO -> {
+                panel(center, 26f, 22f)
+                drawRoundRect(CatLilac, center - Offset(9f, 8f), Size(18f, 13f), CornerRadius(1.3f))
+                drawCircle(CatGold, 2.3f, center + Offset(4f, -4f))
+                drawPath(Path().apply {
+                    moveTo(center.x - 8f, center.y + 5f)
+                    lineTo(center.x - 2f, center.y - 1f)
+                    lineTo(center.x + 3f, center.y + 2f)
+                    lineTo(center.x + 8f, center.y + 5f)
+                    close()
+                }, CatInk)
+                if (variant.gesture == CatGesture.PRESS) {
+                    drawCircle(CatPeach, 2.5f, center + Offset(-10f, -8f + 4f * amount))
+                }
+            }
+            CatProp.BOOK -> {
+                panel(center, 25f, 26f, CatLilac)
+                val fold = (1f - faceWidth) * 7f
+                drawLine(CatInk, center - Offset(fold, 12f), center + Offset(-fold, 12f), 1.4f)
+                ruled(center + Offset(6f, -4f), 6f, 2)
+                drawLine(CatPeach, center - Offset(6f, 12f), center - Offset(6f, 5f - 7f * amount),
+                    3.15f, StrokeCap.Round)
+            }
+            CatProp.THREAD -> {
+                val left = Offset(27f, 78f)
+                val right = Offset(84f, 77f)
+                panel(left, 13f, 17f, CatLilac)
+                val end = if (amount < .99f) paw else right
+                drawPath(Path().apply {
+                    moveTo(left.x, left.y)
+                    cubicTo(43f, 90f, end.x - 10f, end.y + 13f, end.x, end.y)
+                }, CatPeach, style = Stroke(2.1f, cap = StrokeCap.Round))
+                panel(right, 13f, 17f)
+                drawCircle(CatPeach, 2.8f, end)
+            }
+            CatProp.BOX -> {
+                panel(center, 27f, 19f, CatLilac)
+                val lid = center - Offset(0f, 9f)
+                rotate(-29f * sin(PI * amount).toFloat(), lid) { panel(lid, 29f, 7f) }
+                drawLine(CatInk, center + Offset(-4f, 3f), center + Offset(4f, 3f), 1.4f, StrokeCap.Round)
+            }
+            CatProp.STAR -> {
+                sparkle(center, 9f, CatGold)
+                sparkle(center + Offset(-10f, 8f), 2.5f, CatPeach)
+            }
+            CatProp.BADGE -> {
+                drawCircle(CatInk, 11.5f, center)
+                drawCircle(CatGold, 10f, center)
+                drawCircle(CatIvory, 7.6f, center)
+                checkMark(center, easePhase(.24f, .74f, amount), 4.8f)
+            }
+            CatProp.TIMER -> {
+                drawCircle(CatInk, 11f, center)
+                drawCircle(CatIvory, 9.6f, center)
+                drawLine(CatInk, center - Offset(0f, 11f), center - Offset(0f, 14f), 2.1f, StrokeCap.Round)
+                rotate(255f * amount, center) {
+                    drawLine(CatPeach, center, center - Offset(0f, 6f), 1.8f, StrokeCap.Round)
+                }
+            }
+            CatProp.PENCIL -> {
+                panel(center, 27f, 17f)
+                drawArc(CatPeach, startAngle = 15f, sweepAngle = 347f * amount, useCenter = false,
+                    topLeft = center - Offset(8f, 4f), size = Size(16f, 8f), style = Stroke(1.6f))
+                pencil(paw + Offset(4f, -3f), 38f)
+            }
+            CatProp.FLAG -> {
+                val pole = center + Offset(-6f, 0f)
+                drawLine(CatInk, pole - Offset(0f, 11f), pole + Offset(0f, 12f), 2.25f, StrokeCap.Round)
+                drawPath(Path().apply {
+                    moveTo(pole.x, pole.y - 11f)
+                    quadraticTo(pole.x + 9f, pole.y - 14f, pole.x + 17f, pole.y - 10f + 2f * wave(amount))
+                    lineTo(pole.x + 12f, pole.y - 5f)
+                    lineTo(pole.x + 16f, pole.y - 1f)
+                    quadraticTo(pole.x + 9f, pole.y - 4f, pole.x, pole.y)
+                    close()
+                }, CatPeach)
+            }
+            CatProp.ERASER -> {
+                val page = Offset(73f, 76f)
+                panel(page, 27f, 21f)
+                val remaining = 13f * (1f - amount)
+                if (remaining > .2f) ruled(page + Offset(0f, -5f), remaining, 3)
+                if (amount > .7f) checkMark(page, easePhase(.7f, .98f, amount), 4f)
+                panel(paw + Offset(2f, -3f), 11f, 6f, CatLilac)
+            }
+            CatProp.LENS -> {
+                val lens = center + Offset(1f, -3f)
+                drawLine(CatInk, lens + Offset(-5f, 6f), lens + Offset(-11f, 13f), 3.6f, StrokeCap.Round)
+                drawCircle(CatIvory, 8.2f, lens)
+                drawCircle(CatInk, 8.5f, lens, style = Stroke(1.8f))
+                drawArc(CatLilac, 210f, 92f, useCenter = false, topLeft = lens - Offset(5f, 5f),
+                    size = Size(10f, 10f), style = Stroke(1.4f, cap = StrokeCap.Round))
+            }
+            CatProp.REPORT -> {
+                panel(center, 23f, 28f)
+                ruled(center + Offset(0f, -1f), 12f, 3)
+                if (variant.gesture == CatGesture.PRESS) {
+                    drawCircle(CatPeach, 3f, center - Offset(0f, 13f))
+                } else {
+                    checkMark(center - Offset(0f, 7f), amount, 3.25f)
+                }
+            }
+            CatProp.CHART -> {
+                panel(center, 27f, 23f)
+                val points = listOf(Offset(-8f, 5f), Offset(-3f, 0f), Offset(2f, 1f), Offset(8f, -6f))
+                points.zipWithNext().forEachIndexed { index, (from, to) ->
+                    val segment = easePhase(index / 3f, (index + 1) / 3f, amount)
+                    if (segment > 0f) drawLine(CatPeach, center + from, center + from + (to - from) * segment,
+                        2.15f, StrokeCap.Round)
+                }
+            }
+            CatProp.ENVELOPE -> {
+                envelope(center, CatIvory)
+                drawCircle(CatPeach, 3.6f * easePhase(.22f, .71f, amount), center + Offset(0f, 2f))
+            }
+            CatProp.BELL -> {
+                drawPath(Path().apply {
+                    moveTo(center.x - 9f, center.y + 5f)
+                    quadraticTo(center.x - 6f, center.y + 2f, center.x - 6f, center.y - 4f)
+                    cubicTo(center.x - 6f, center.y - 12f, center.x + 6f, center.y - 12f, center.x + 6f, center.y - 4f)
+                    quadraticTo(center.x + 6f, center.y + 2f, center.x + 9f, center.y + 5f)
+                    close()
+                }, CatGold)
+                drawLine(CatInk, center + Offset(-9f, 5f), center + Offset(9f, 5f), 1.5f, StrokeCap.Round)
+                drawCircle(CatInk, 1.8f, center + Offset(0f, 8f))
+                val ring = abs(wave(amount * 2f))
+                if (ring > .1f) {
+                    drawArc(CatPeach, -48f, 95f, useCenter = false, topLeft = center - Offset(13f, 14f),
+                        size = Size(26f, 26f), alpha = ring, style = Stroke(1.6f, cap = StrokeCap.Round))
+                }
+            }
+            CatProp.LAMP -> {
+                val strength = easePhase(.16f, .75f, amount)
+                drawPath(Path().apply {
+                    moveTo(center.x - 6f, center.y + 2f)
+                    lineTo(center.x - 19f, center.y + 17f)
+                    lineTo(center.x + 10f, center.y + 17f)
+                    lineTo(center.x + 5f, center.y + 2f)
+                    close()
+                }, CatGold.copy(alpha = .45f * strength))
+                panel(center - Offset(0f, 2f), 13f, 10f, CatPeach)
+                drawLine(CatInk, center + Offset(5f, 2f), center + Offset(7f, 10f), 1.7f, StrokeCap.Round)
+            }
+            CatProp.TABS -> {
+                repeat(3) { index ->
+                    val sheet = center + Offset(index * 3f - 3f, 3f - index * 4f * amount)
+                    panel(sheet, 18f * faceWidth, 22f, if (index == 2) CatIvory else CatLilac)
+                    if (faceWidth > .5f) drawLine(CatPeach, sheet + Offset(4f, -8f), sheet + Offset(4f, -3f),
+                        2.4f, StrokeCap.Round)
+                }
+            }
+            CatProp.CALENDAR -> {
+                panel(center, 26f * faceWidth, 21f)
+                if (faceWidth > .5f) {
+                    drawLine(CatInk, center + Offset(-10f, -4f), center + Offset(10f, -4f), 1.35f)
+                    repeat(3) { index ->
+                        drawCircle(if (index == 1 && amount > .5f) CatPeach else CatLilac,
+                            2.1f, center + Offset(-6f + 6f * index, 3f))
+                    }
+                }
+            }
+            CatProp.CLIP -> {
+                panel(center - Offset(4f, 1f), 16f, 20f, CatLilac)
+                panel(center + Offset(4f, 2f), 16f, 20f)
+                drawRoundRect(CatInk, center + Offset(0f, -15f + 5f * amount),
+                    Size(4f, 9f), CornerRadius(2f), style = Stroke(1.2f))
+            }
+            CatProp.PAW -> Unit
+        }
+    }
+}
+
 private fun DrawScope.panel(center: Offset, width: Float, height: Float, fill: Color = CatIvory) {
     val corner = CornerRadius(2.4f)
     val topLeft = center - Offset(width / 2, height / 2)

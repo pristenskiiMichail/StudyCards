@@ -14,13 +14,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -99,17 +99,15 @@ internal fun StudyPhotoPanel(slot: StudyPhotoSlot, sample: SamplePhoto?, editabl
             val imageModifier = Modifier.fillMaxWidth().aspectRatio(1.95f)
                 .clip(RoundedCornerShape(15.dp)).background(Paper)
             val attached = photo
-            val sampleImage = example
-            when {
-                attached != null -> Image(
-                    bitmap = attached, contentDescription = "Прикреплённое фото",
-                    modifier = imageModifier, contentScale = ContentScale.Fit
-                )
-                sampleImage != null -> Image(
-                    bitmap = sampleImage,
-                    contentDescription = "Устройство с несколькими рядами клавиш",
-                    modifier = imageModifier, contentScale = ContentScale.Fit
-                )
+            val displayed = attached?.let { it to "Прикреплённое фото" }
+                ?: example?.takeUnless { busy }?.let { it to "Устройство с несколькими рядами клавиш" }
+            AnimatedStudyFace(displayed, Modifier.fillMaxWidth()) { image ->
+                if (image != null) {
+                    Image(
+                        bitmap = image.first, contentDescription = image.second,
+                        modifier = imageModifier, contentScale = ContentScale.Fit
+                    )
+                }
             }
             if (pickPhoto != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { pickPhoto.launch(studyPhotoTypes) }, enabled = !busy) {

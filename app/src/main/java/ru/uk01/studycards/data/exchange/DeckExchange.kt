@@ -21,6 +21,7 @@ import ru.uk01.studycards.data.media.StudyPhotoSlot
 import ru.uk01.studycards.domain.library.CardLink
 import ru.uk01.studycards.domain.library.Deck
 import ru.uk01.studycards.domain.library.DeckDraft
+import ru.uk01.studycards.domain.library.DeckIcon
 import ru.uk01.studycards.domain.library.DeckPackage
 import ru.uk01.studycards.domain.library.Flashcard
 import ru.uk01.studycards.domain.library.SamplePhoto
@@ -86,7 +87,11 @@ internal class DeckExchange(private val context: Context) {
                 zip.closeEntry()
             }
         }
-        return checkNotNull(manifest) { "В архиве отсутствует set.json." }
+        val json = checkNotNull(manifest) { "В архиве отсутствует set.json." }
+        check(entries.any { it == "images" || it.startsWith("images/") }) {
+            "В архиве отсутствует каталог images/."
+        }
+        return json
     }
 
     private fun parse(json: String, images: Map<String, File>, temp: File, existingIds: Set<String>): ImportedDeck {
@@ -95,7 +100,10 @@ internal class DeckExchange(private val context: Context) {
         val set = root.getJSONObject("set")
         val id = set.required("id")
         check(id !in existingIds) { "Набор с таким идентификатором уже существует." }
-        val draft = DeckDraft(set.required("title"), set.optional("subject"), set.optional("topic"), set.optional("description"))
+        val draft = DeckDraft(
+            set.required("title"), set.optional("subject"), set.optional("topic"), set.optional("description"),
+            icon = DeckIcon.fromId(set.optString("icon"))
+        )
         val cards = set.getJSONArray("cards").objects()
         val questions = set.getJSONArray("questions").objects()
         val cardIds = cards.map { it.required("id") }
@@ -177,6 +185,7 @@ internal class DeckExchange(private val context: Context) {
         }
         val set = JSONObject().put("id", deck.exchangeId).put("title", deck.title)
             .put("subject", deck.subjectName).put("topic", deck.topic).put("description", deck.description)
+            .put("icon", deck.icon?.id)
             .put("cards", JSONArray(cards)).put("questions", JSONArray(questions)).put("links", JSONArray(pairs))
         val manifest = JSONObject().put("version", "1.0").put("exportedAt", Instant.now().toString()).put("set", set)
         ZipOutputStream(output.buffered()).use { zip ->
