@@ -10,7 +10,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
+import ru.uk01.studycards.presentation.theme.LocalDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -51,7 +51,7 @@ internal fun StudyCat(
     var variant by remember { mutableStateOf<CatVariant?>(null) }
     val nextVariant = remember { mutableMapOf<CatAction, Int>() }
     val face = ImageBitmap.imageResource(R.drawable.study_cat_head)
-    val dark = isSystemInDarkTheme()
+    val dark = LocalDarkTheme.current
     val input = remember { MutableInteractionSource() }
     val pressed by input.collectIsPressedAsState()
     LaunchedEffect(action, actionKey, variantSeed, tap) {

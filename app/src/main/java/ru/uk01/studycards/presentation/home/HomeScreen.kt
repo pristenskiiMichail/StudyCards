@@ -151,6 +151,9 @@ internal fun ReviewHero(state: HomeState, onStartReview: () -> Unit, onReload: (
     val activeIds = state.activeDecks.map(Deck::id).toSet()
     val activeSchedule = state.schedule.orEmpty().filter { it.key.deckId in activeIds }
     val counts = reviewCounts(activeSchedule, state.today, zone)
+    val next = activeSchedule.asSequence().filter {
+        it.grade != null && it.dueDate(zone) == state.today && it.dueAtMillis > state.now.toEpochMilli()
+    }.minOfOrNull { it.dueAtMillis }
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 15.dp, bottom = 12.dp)
             .background(Peach, RoundedCornerShape(23.dp)).padding(horizontal = 14.dp, vertical = 13.dp),
@@ -163,6 +166,8 @@ internal fun ReviewHero(state: HomeState, onStartReview: () -> Unit, onReload: (
                 state.reviewLoadError -> "План не загрузился"
                 state.schedule == null -> "Загрузка плана…"
                 reviewCount > 0 -> reviewCount.cards()
+                next != null && state.selectedDate == state.today ->
+                    "Далее в " + java.time.Instant.ofEpochMilli(next).atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
                 else -> "Повторений нет"
             }
             AnimatedStudyFace(summary) { label ->
@@ -184,7 +189,7 @@ internal fun ReviewHero(state: HomeState, onStartReview: () -> Unit, onReload: (
                 onClick = onStartReview,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
             ) {
-                Text("К повторению", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (reviewCount > 0) "К повторению" else "Выбрать набор", fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

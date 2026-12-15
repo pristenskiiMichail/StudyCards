@@ -1,5 +1,6 @@
 package ru.uk01.studycards.presentation.test
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -136,7 +137,7 @@ internal fun TestFlow(
                 val result = remember(test) { test.grade() }
                 var saveError by rememberSaveable(test.id) { mutableStateOf(false) }
                 var recorded by rememberSaveable(test.id) { mutableStateOf(false) }
-                var retry by rememberSaveable(test.id) { mutableStateOf(0) }
+                var retry by rememberSaveable(test.id) { mutableIntStateOf(0) }
                 LaunchedEffect(active, test.id, retry) {
                     if (active && !recorded) try {
                         saveError = false
@@ -199,6 +200,7 @@ private fun TestSetup(deck: Deck, ready: Boolean, onBack: () -> Unit, onStart: (
     var minutes by rememberSaveable(deck.id) { mutableStateOf("5") }
     var randomQuestions by rememberSaveable(deck.id) { mutableStateOf(false) }
     var randomAnswers by rememberSaveable(deck.id) { mutableStateOf(false) }
+    var exam by rememberSaveable(deck.id) { mutableStateOf(false) }
     val number = count.toIntOrNull() ?: 0
     val time = minutes.toIntOrNull()?.takeIf { it > 0 }
     val valid = number in 1..available && (!timed || time != null) && !deck.archived
@@ -222,11 +224,13 @@ private fun TestSetup(deck: Deck, ready: Boolean, onBack: () -> Unit, onStart: (
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
             }
+            ToggleField("Экзамен", exam) { exam = it }
+            if (exam) Text("Ответы и объяснения появятся после завершения теста.", color = Muted)
             ToggleField("Перемешать вопросы", randomQuestions) { randomQuestions = it }
             ToggleField("Перемешать варианты ответа", randomAnswers) { randomAnswers = it }
             StudyButton(
                 enabled = ready && valid, modifier = Modifier.fillMaxWidth(),
-                onClick = { onStart(TestSettings(number, time.takeIf { timed }, randomQuestions, randomAnswers)) }
+                onClick = { onStart(TestSettings(number, time.takeIf { timed }, randomQuestions, randomAnswers, exam)) }
             ) { Text("Начать тест") }
         }
     }
@@ -269,7 +273,7 @@ private fun RunningTest(test: TestSession, model: ActiveTestViewModel, storageEr
         value.label(current.question).isBlank()
     }
     StudyFrame(
-        "Тестирование", test.deckTitle, onBack,
+        if (test.settings.exam) "Экзамен" else "Тестирование", test.deckTitle, onBack,
         backDescription = "Приостановить тест",
         status = time,
         progress = (test.position + 1f) / test.questions.size,
@@ -330,14 +334,14 @@ private fun RunningTest(test: TestSession, model: ActiveTestViewModel, storageEr
                     }
                 }
             }
-            QuizFeedback(
+            if (!current.settings.exam) QuizFeedback(
                 outcome = graded.outcome.takeIf { current.checked },
                 answerLabel = question.answerLabel,
                 answerReady = graded.outcome != AnswerOutcome.SKIPPED,
                 questionPosition = current.position,
                 onCheck = model::check
             )
-            StudyReveal(current.checked && question.explanation.isNotBlank()) {
+            StudyReveal(!current.settings.exam && current.checked && question.explanation.isNotBlank()) {
                 Text(question.explanation, color = Muted)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

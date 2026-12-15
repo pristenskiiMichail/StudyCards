@@ -16,7 +16,8 @@ data class TestAttempt(
     val percentage: Int,
     val mistakesOnly: Boolean,
     val deckId: Long? = null,
-    val result: TestResult? = null
+    val result: TestResult? = null,
+    val durationMillis: Long? = result?.durationMillis
 ) {
     val questionCount get() = correctCount + errorCount + skippedCount
 
@@ -24,6 +25,7 @@ data class TestAttempt(
 }
 
 interface TestHistoryRepository {
+    suspend fun readResult(id: String): TestResult?
     suspend fun readAttempts(): List<TestAttempt>
     suspend fun save(attempt: TestAttempt)
 }
@@ -34,7 +36,8 @@ data class TestProgress(
     val attempts: List<TestAttempt>,
     val week: List<StudyDay>,
     val correctPercent: Int,
-    val streak: Int
+    val streak: Int,
+    val month: List<StudyDay>
 )
 
 fun summarizeTestProgress(
@@ -43,7 +46,7 @@ fun summarizeTestProgress(
     val dayCounts = (attempts.map { it.date(zone) } + sessions.map {
         Instant.ofEpochMilli(it.finishedAt).atZone(zone).toLocalDate()
     }).groupingBy { it }.eachCount()
-    val week = (6L downTo 0L).map { offset ->
+    val month = (27L downTo 0L).map { offset ->
         val date = today.minusDays(offset)
         StudyDay(date, dayCounts.getOrDefault(date, 0))
     }
@@ -53,5 +56,5 @@ fun summarizeTestProgress(
     val correctPercent = if (questions == 0L) 0 else {
         (attempts.sumOf { it.correctCount.toLong() } * 100.0 / questions).roundToInt()
     }
-    return TestProgress(attempts, week, correctPercent, streak)
+    return TestProgress(attempts, month.takeLast(7), correctPercent, streak, month)
 }

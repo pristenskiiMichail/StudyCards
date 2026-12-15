@@ -89,7 +89,8 @@ private val MetricGreen = Color(0xFFE5EFE7)
 
 @Composable
 internal fun ProgressScreen(
-    state: ProgressState, home: HomeState, onRetry: () -> Unit, onBack: () -> Unit, onOpen: (TestAttempt) -> Unit
+    state: ProgressState, home: HomeState, onRetry: () -> Unit, onBack: () -> Unit,
+    onGoal: (Long, Long?) -> Unit, onOpen: (TestAttempt) -> Unit
 ) {
     StudyFrame(
         title = "Прогресс",
@@ -108,18 +109,19 @@ internal fun ProgressScreen(
                 Text("Не удалось открыть историю тестов", color = Ink)
                 StudyButton(onClick = onRetry) { Text("Повторить") }
             }
-            is ProgressState.Ready -> ProgressContent(state.attempts, home, onOpen)
+            is ProgressState.Ready -> ProgressContent(state.attempts, home, onGoal, onOpen)
         }
     }
 }
 
 @Composable
-private fun ProgressContent(attempts: List<TestAttempt>, home: HomeState, onOpen: (TestAttempt) -> Unit) {
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
+private fun ProgressContent(attempts: List<TestAttempt>, home: HomeState, onGoal: (Long, Long?) -> Unit, onOpen: (TestAttempt) -> Unit) {
+    val zone = home.zone
+    val today = home.today
     val progress = remember(attempts, today, zone, home.reviewSessions) {
         summarizeTestProgress(attempts, today, zone, home.reviewSessions)
     }
+    var month by rememberSaveable { mutableStateOf(false) }
     var selectedDate by rememberSaveable { mutableStateOf<Long?>(null) }
     val date = selectedDate?.let(LocalDate::ofEpochDay)
     val history = remember(attempts, home.reviewSessions, date, zone) {
@@ -129,7 +131,7 @@ private fun ProgressContent(attempts: List<TestAttempt>, home: HomeState, onOpen
             date == null || Instant.ofEpochMilli(it.whenMillis).atZone(zone).toLocalDate() == date
         }.sortedByDescending(TimelineEntry::whenMillis)
     }
-    val totalMillis = attempts.sumOf { it.result?.durationMillis ?: 0L } + home.reviewSessions.sumOf { it.durationMillis }
+    val totalMillis = attempts.sumOf { it.durationMillis ?: 0L } + home.reviewSessions.sumOf { it.durationMillis }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -143,11 +145,17 @@ private fun ProgressContent(attempts: List<TestAttempt>, home: HomeState, onOpen
                     color = Muted, fontSize = 13.sp)
             }
             item("week") {
-                ActivityWeek(progress.week, date) { day ->
+                val select: (LocalDate) -> Unit = { day ->
                     selectedDate = if (date == day) null else day.toEpochDay()
                 }
+                if (month) ActivityMonth(progress.month, date, select)
+                else ActivityWeek(progress.week, date, select)
+                TextButton(onClick = { month = !month; selectedDate = null }) {
+                    Text(if (month) "Показать неделю" else "Календарь за 28 дней")
+                }
             }
-            item("planner") { PreparationPlanner(home, today) }
+            item("planner") { PreparationPlanner(home, today, onGoal) }
+            item("difficult") { DifficultCards(home) }
             item("topics") {
                 Text("Изучено по темам", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 home.activeDecks.groupBy { it.topic.ifBlank { it.title } }.forEach { (topic, decks) ->
@@ -196,13 +204,12 @@ private fun ProgressContent(attempts: List<TestAttempt>, home: HomeState, onOpen
 private data class TimelineEntry(val whenMillis: Long, val test: TestAttempt? = null, val review: ReviewSession? = null)
 
 @Composable
-private fun PreparationPlanner(home: HomeState, today: LocalDate) {
+private fun PreparationPlanner(home: HomeState, today: LocalDate, onGoal: (Long, Long?) -> Unit) {
     val context = LocalContext.current
     var deckId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var goalDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var chooseDeck by rememberSaveable { mutableStateOf(false) }
     val deck = home.activeDecks.firstOrNull { it.id == deckId } ?: home.activeDecks.firstOrNull()
-    val date = goalDay?.let(LocalDate::ofEpochDay)
+    val date = deck?.let { home.goals[it.id] }?.let(LocalDate::ofEpochDay)
     val shape = RoundedCornerShape(17.dp)
     Column(
         Modifier.fillMaxWidth().background(Surface, shape).border(1.dp, Outline, shape).padding(12.dp)
@@ -226,10 +233,11 @@ private fun PreparationPlanner(home: HomeState, today: LocalDate) {
         TextButton(onClick = {
             val initial = date ?: today
             DatePickerDialog(context, { _, year, month, day ->
-                goalDay = LocalDate.of(year, month + 1, day).toEpochDay()
+                onGoal(deck.id, LocalDate.of(year, month + 1, day).toEpochDay())
             }, initial.year, initial.monthValue - 1, initial.dayOfMonth).show()
         }) { Text(date?.format(ProgressDate) ?: "Выбрать дату") }
         if (date != null) {
+            TextButton(onClick = { onGoal(deck.id, null) }) { Text("Сбросить дату") }
             val remaining = (deck.cardCount - home.studiedCount(deck.id)).coerceAtLeast(0)
             val daily = dailyStudyTarget(remaining, today, date)
             Text(
@@ -335,7 +343,7 @@ private fun AttemptRow(attempt: TestAttempt, zone: ZoneId, onOpen: (TestAttempt)
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier.fillMaxWidth().clip(shape).background(Surface, shape).border(1.dp, Outline, shape)
-            .clickable(enabled = attempt.result != null, onClick = { onOpen(attempt) }).padding(11.dp),
+            .clickable(enabled = attempt.durationMillis != null, onClick = { onOpen(attempt) }).padding(11.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -355,11 +363,72 @@ private fun AttemptRow(attempt: TestAttempt, zone: ZoneId, onOpen: (TestAttempt)
                 "${if (attempt.mistakesOnly) "По ошибкам" else "Весь тест"} · ${attempt.correctCount} из ${attempt.questionCount} верно",
                 color = Muted, fontSize = 11.sp, lineHeight = 15.sp
             )
-            attempt.result?.let { Text("Время · ${timeLabel(it.durationMillis / 1_000L)}", color = Muted, fontSize = 11.sp) }
+            attempt.durationMillis?.let { Text("Время · ${timeLabel(it / 1_000L)}", color = Muted, fontSize = 11.sp) }
         }
         Text(
             "${attempt.percentage}%", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp,
             modifier = Modifier.background(Paper, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp)
         )
+    }
+}
+
+@Composable
+private fun ActivityMonth(days: List<StudyDay>, selected: LocalDate?, onSelect: (LocalDate) -> Unit) {
+    val peak = days.maxOf { it.attemptCount }.coerceAtLeast(1)
+    val shape = RoundedCornerShape(18.dp)
+    Column(Modifier.fillMaxWidth().background(Surface, shape).border(1.dp, Outline, shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Активность за 28 дней", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("${days.count { it.attemptCount > 0 }} дн. с занятиями · ${days.sumOf { it.attemptCount }} занятий",
+            color = Muted, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth()) {
+            days.take(7).forEach {
+                Text(it.date.format(ProgressDayName), Modifier.weight(1f), color = Muted,
+                    textAlign = TextAlign.Center, fontSize = 12.sp)
+            }
+        }
+        days.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { day ->
+                    val active = day.date == selected
+                    val fill = if (day.attemptCount == 0) Paper else
+                        androidx.compose.ui.graphics.lerp(Surface, adaptiveTint(Color(0xFFFFAD75)),
+                            .35f + .65f * day.attemptCount / peak)
+                    val cell = RoundedCornerShape(10.dp)
+                    Column(Modifier.weight(1f).clip(cell).background(fill)
+                        .border(1.dp, if (active) Ink else Outline, cell)
+                        .selectable(active, role = Role.Tab) { onSelect(day.date) }.heightIn(min = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text(day.date.dayOfMonth.toString(), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(if (day.attemptCount == 0) "·" else day.attemptCount.toString(), color = Ink, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Text(selected?.format(ProgressDate)?.let { "История ниже · $it" } ?: "Выберите день, чтобы отфильтровать историю",
+            color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun DifficultCards(home: HomeState) {
+    val counts = remember(home.schedule, home.home.decks) {
+        val byDeck = home.schedule.orEmpty().filter {
+            it.grade == ru.uk01.studycards.domain.review.RecallGrade.AGAIN ||
+                it.grade == ru.uk01.studycards.domain.review.RecallGrade.HARD
+        }.groupingBy { it.key.deckId }.eachCount()
+        home.activeDecks.mapNotNull { deck -> byDeck[deck.id]?.let { deck.title to it } }.sortedByDescending { it.second }
+    }
+    if (counts.isEmpty()) return
+    Column(Modifier.fillMaxWidth().background(adaptiveTint(MetricPeach), RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text("Сложные карточки", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Последняя оценка «Не знаю» или «Сложно»", color = Muted, fontSize = 12.sp)
+        counts.take(5).forEach { (title, count) ->
+            Row(Modifier.fillMaxWidth()) {
+                Text(title, color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(count.cards(), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
     }
 }

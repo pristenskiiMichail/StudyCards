@@ -1,6 +1,6 @@
 package ru.uk01.studycards.presentation.exchange
 
-import android.content.Context
+import android.app.Application
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
@@ -31,7 +31,7 @@ internal data class ExchangeState(
 )
 
 internal class ExchangeViewModel(
-    private val context: Context,
+    private val context: Application,
     private val decks: LocalDeckRepository
 ) : ViewModel() {
     private val exchange = DeckExchange(context)

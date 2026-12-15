@@ -1,5 +1,8 @@
 package ru.uk01.studycards.presentation.navigation
 
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
+import ru.uk01.studycards.domain.test.TestResult
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -90,11 +93,22 @@ internal fun StudyApp(
     val state by home.state.collectAsStateWithLifecycle()
     val history by progress.state.collectAsStateWithLifecycle()
     val activeIdFlow = remember(tests) {
-        tests.state.map { it.test?.deckId }.distinctUntilChanged()
+        tests.state.map { state -> state.test?.takeIf { it.finishedAt == null }?.deckId }.distinctUntilChanged()
     }
     val activeId by activeIdFlow.collectAsStateWithLifecycle(initialValue = null)
     val active = state.home.decks.firstOrNull { it.id == activeId }
     var stack by rememberSaveable { mutableStateOf<List<Destination>>(arrayListOf(Destination(Page.HOME))) }
+    // Keep the result while Back can still return to it. Never discard an unsaved attempt.
+    val hasTestPage = stack.any { it.page == Page.TESTS }
+    LaunchedEffect(hasTestPage, history, tests) {
+        if (!hasTestPage) {
+            val attempts = (history as? ProgressState.Ready)?.attempts.orEmpty()
+            tests.state.collect { current ->
+                val finished = current.test?.takeIf { it.finishedAt != null }
+                if (finished != null && attempts.any { it.id == finished.id }) tests.clear()
+            }
+        }
+    }
     val holder = rememberSaveableStateHolder()
     val homeListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -156,11 +170,11 @@ internal fun StudyApp(
     }
     val back: () -> Unit = { if (!busy) pop() }
     BackHandler(enabled = stack.size > 1, onBack = back)
-    LaunchedEffect(state.profile.reminders, state.schedule, state.activeDecks.map(Deck::id), history) {
+    LaunchedEffect(state.profile.reminders, state.profile.minuteOfDay, state.schedule, state.activeDecks.map(Deck::id), history) {
         refreshReminders()
     }
 
-    StudyTheme {
+    StudyTheme(state.profile.theme) {
         val selectedTab = stack.last().page.tab
         val navigationInsets = if (selectedTab != null) Modifier.navigationBarsPadding() else Modifier
         Column(Modifier.fillMaxSize().background(Paper).then(navigationInsets)) {
@@ -213,13 +227,26 @@ internal fun StudyApp(
                             if (tests.state.value.test?.deckId == id) tests.clear()
                         }
 
-                        Page.PROGRESS -> ProgressScreen(history, state, progress::reload, back) {
+                        Page.PROGRESS -> ProgressScreen(history, state, progress::reload, back, { id, day -> change { home.saveGoal(id, day) } }) {
                             push(Destination(Page.HISTORY, it.deckId, attempt = it.id))
                         }
 
                         Page.HISTORY -> {
                             val selected = (history as? ProgressState.Ready)?.attempts?.firstOrNull { it.id == screen.attempt }
-                            val result = selected?.result
+                            var retryCount by remember(screen.attempt) { mutableIntStateOf(0) }
+                            val detail by produceState<Result<TestResult>?>(null, selected?.id, retryCount) {
+                                value = null
+                                if (selected != null) {
+                                    value = try {
+                                        Result.success(checkNotNull(progress.result(selected.id)))
+                                    } catch (cancel: CancellationException) {
+                                        throw cancel
+                                    } catch (error: Exception) {
+                                        Result.failure(error)
+                                    }
+                                }
+                            }
+                            val result = detail?.getOrNull()
                             if (selected != null && result != null) {
                                 val source = deck ?: Deck(0L, selected.deckTitle, Subject.OTHER, 0, 0)
                                 val missed = result.mistakes.map { it.questionIndex }.filter { source.questionIndex(it) >= 0 }.toSet()
@@ -235,7 +262,16 @@ internal fun StudyApp(
                                     onRetryMistakes = retry, noRetryQuestions = missed.isEmpty(),
                                     onRestart = null, onOpenProgress = back, onRetrySave = null, showPhotos = false
                                 )
-                            } else DeckEditorLoading(history == ProgressState.ReadError, progress::reload, back)
+                            } else if (history == ProgressState.ReadError || detail?.isFailure == true ||
+                                (history is ProgressState.Ready && selected == null)) {
+                                AlertDialog(onDismissRequest = back, title = { Text("Не удалось открыть результат") },
+                                    confirmButton = { TextButton(onClick = {
+                                        if (selected == null) progress.reload() else retryCount++
+                                    }) { Text("Повторить") } },
+                                    dismissButton = { TextButton(onClick = back) { Text("Назад") } })
+                            } else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                androidx.compose.material3.CircularProgressIndicator()
+                            }
                         }
 
                         Page.LINKS -> {

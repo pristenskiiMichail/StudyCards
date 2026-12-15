@@ -140,7 +140,7 @@ internal fun ReviewScreen(
             }
         }
     }
-    val picked = remember(all, source, sourceDeck, state.selectedDate, state.today) {
+    val picked = remember(all, source, sourceDeck, state.selectedDate, state.now, state.zone) {
         val plan = state.selectedReviews.map(ScheduledCard::key).toSet()
         all.filter { (item, scheduled) ->
             when (source) {
@@ -197,7 +197,7 @@ internal fun ReviewScreen(
                 CardReview(
                     id = "$sessionId/$index", key = item.key, grade = grade,
                     reviewedAtMillis = System.currentTimeMillis(), zone = zone,
-                    reversed = direction == ReviewDirection.DEFINITION_FIRST
+                    reversed = direction == ReviewDirection.DEFINITION_FIRST, minuteOfDay = state.profile.minuteOfDay
                 )
             )
             onSession(ReviewSession(sessionId, System.currentTimeMillis(), elapsed, index + 1))
@@ -292,7 +292,7 @@ internal fun ReviewScreen(
                     StudyReveal(visibleStep.revealed, Modifier.fillMaxWidth()) {
                         val schedule = state.schedule?.firstOrNull { it.key == visibleCard.key }
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GradeOptions(schedule, zone, enabled = pending == null && visibleStep.revealed) {
+                            GradeOptions(schedule, zone, state.profile.minuteOfDay, enabled = pending == null && visibleStep.revealed) {
                                 failed = false
                                 pending = it
                             }
@@ -416,7 +416,7 @@ private fun ReviewFace(item: ReviewItem, definition: Boolean, revealed: Boolean,
 }
 
 @Composable
-private fun GradeOptions(schedule: ScheduledCard?, zone: ZoneId, enabled: Boolean, onGrade: (RecallGrade) -> Unit) {
+private fun GradeOptions(schedule: ScheduledCard?, zone: ZoneId, minuteOfDay: Int, enabled: Boolean, onGrade: (RecallGrade) -> Unit) {
     val now = Instant.now()
     Text("Как хорошо ты вспомнил?", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -429,7 +429,7 @@ private fun GradeOptions(schedule: ScheduledCard?, zone: ZoneId, enabled: Boolea
                         RecallGrade.GOOD -> Color(0xFFE5EFE7)
                         RecallGrade.EASY -> Color(0xFFF0E8F5)
                     }
-                    val due = schedule?.let { reschedule(it, grade, now, zone).dueAtMillis }
+                    val due = schedule?.let { reschedule(it, grade, now, zone, minuteOfDay).dueAtMillis }
                     val caption = if (grade == RecallGrade.AGAIN) "Через 1 час" else formatReviewTime(due, zone)
                     StudyButton(
                         onClick = { onGrade(grade) }, enabled = enabled,

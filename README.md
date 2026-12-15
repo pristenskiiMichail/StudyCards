@@ -1,55 +1,83 @@
 # Study Cards
 
-Android-приложение для подготовки к экзаменам и собеседованиям. Study Cards подбирает дату следующего повторения для каждой карточки и собирает отдельный тест из вопросов, в которых вы ошиблись. Работает офлайн, без регистрации.
+[![Android](https://github.com/pristenskiiMichail/StudyCards/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/pristenskiiMichail/StudyCards/actions/workflows/android.yml)
+[**Скачать APK 1.0**](https://github.com/pristenskiiMichail/StudyCards/releases/download/v1.0/StudyCards-1.0.apk) · [Что изменилось](https://github.com/pristenskiiMichail/StudyCards/releases/tag/v1.0) · [Сборка](#сборка)
 
-**Kotlin** · **Jetpack Compose** · **Material 3** · **ViewModel** · **Coroutines и StateFlow** · **Room**
+Android-приложение для подготовки к экзаменам и собеседованиям. Оно рассчитывает дату следующего повторения для каждой карточки, собирает тест по ошибкам и показывает, сколько материала осталось до экзамена. Учиться можно офлайн и без регистрации.
 
-| Интервальное повторение | Тест по Kotlin | Прогресс за неделю |
+**Kotlin · Jetpack Compose · Material 3 · Room · Coroutines · StateFlow · Koin**
+
+| Повторение | Экзамен | Календарь занятий |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/review.png" width="240" alt="Карточка про val и var с четырьмя оценками и датами повторения"> | <img src="docs/screenshots/quiz.png" width="240" alt="Вопрос о переменных в Kotlin с вариантами val, var и fun"> | <img src="docs/screenshots/progress.png" width="240" alt="Доля верных ответов, серия занятий и график за семь дней"> |
+| <img src="docs/screenshots/review.png" width="240" alt="Карточка по Kotlin и варианты оценки"> | <img src="docs/screenshots/quiz.png" width="240" alt="Вопрос экзамена без подсказок"> | <img src="docs/screenshots/progress.png" width="240" alt="Статистика и активность за четыре недели"> |
 
-## Как проходит занятие
+<details>
+<summary>Посмотреть, как проходит экзамен и разбор ошибок</summary>
 
-Попробуйте встроенный набор **«Основы Kotlin»**. В нём четыре карточки и три вопроса.
+![Экзамен по Kotlin, разбор ошибки и календарь занятий](docs/demo.gif)
 
-1. На главном экране нажмите **«К повторению»**, выберите **«Из выбранного набора»** и откройте «Основы Kotlin». Нажмите **«Начать повторение»**. Вспомните, чем `val` отличается от `var`, и нажмите **«Показать ответ»**.
-2. Оцените, насколько легко дался ответ. После **«Не знаю»** приложение назначит повторение через час. Если каждый раз выбирать **«Знаю»**, интервалы составят 3, 7, 14 и 30 дней.
-3. Вернитесь на главный экран и нажмите **«Тесты»** у того же набора. После завершения теста можно прочитать объяснения и выбрать **«Повторить ошибки»**, чтобы пройти только вопросы с неверными ответами.
+</details>
+
+## Первое занятие
+
+Встроенный набор **«Основы Kotlin»** содержит четыре карточки и три вопроса. В библиотеке также есть SQL, чистая архитектура и английский для IT.
+
+1. На главной странице нажмите **«Выбрать набор»** или **«К повторению»**. Выберите «Из выбранного набора» → «Основы Kotlin» → «Начать повторение». Вспомните, чем `val` отличается от `var`, и откройте ответ.
+2. Оцените, как легко дался ответ. После **«Не знаю»** карточка вернётся в план через час. Последовательные оценки **«Знаю»** увеличивают интервал до 3, 7, 14 и 30 дней.
+3. На главной странице нажмите **«Тесты»** у того же набора. В тренировке можно проверить ответ сразу, а в режиме **«Экзамен»** разбор открывается только в конце. После теста можно повторить вопросы, в которых были ошибки.
 
 ## Возможности
 
-- **Библиотека.** Создавайте наборы с фотографиями и пояснениями, связывайте карточки между собой и добавляйте их в избранное.
-- **Тесты.** Выбирайте один или несколько вариантов, вводите ответ текстом или отвечайте «верно / неверно». Можно включить таймер, перемешать вопросы и продолжить прерванный тест.
-- **План подготовки.** Укажите дату экзамена, чтобы рассчитать, сколько карточек нужно изучать в день. В разделе «Прогресс» видны результаты тестов, серия занятий и статистика по темам.
-- **Обмен наборами.** Приложение читает JSON и ZIP. При экспорте оно упаковывает описание набора и изображения в один ZIP-архив.
+- Создавайте наборы с фотографиями и пояснениями. Связывайте карточки друг с другом и добавляйте их в избранное.
+- Выбирайте один или несколько вариантов, вводите ответ текстом или отвечайте «верно / неверно». Можно включить таймер, перемешать вопросы и продолжить прерванный тест.
+- В разделе **«Прогресс»** задайте отдельную дату экзамена для каждого набора. Приложение рассчитает дневную цель. Календарь за 7 или 28 дней фильтрует историю занятий, а список сложных карточек показывает, какие темы стоит повторить.
+- В профиле доступны светлая, тёмная и системная темы. Можно выбрать время повторения и включить уведомления.
+- Обмен наборами поддерживает импорт JSON и ZIP. При экспорте приложение упаковывает набор и фотографии в ZIP. Архив набора не включает личную историю занятий.
 
-## Как устроен проект
+## Архитектура
 
-В [`:domain`](domain/src/main/kotlin/ru/uk01/studycards/domain) находятся модели и правила обучения без зависимостей от Android. Модуль [`:data`](data/src/main/kotlin/ru/uk01/studycards/data/demo) содержит четыре демонстрационных набора. В [`:app`](app/src/main/java/ru/uk01/studycards) собраны экраны Compose, ViewModel, реализации репозиториев и работа с Android API.
+```mermaid
+flowchart LR
+    UI["app · Compose и ViewModel"] --> D["domain · Правила обучения"]
+    UI --> R["data · Репозитории"]
+    R --> D
+    R --> DB[("Room")]
+    R --> F["Файлы и настройки"]
+```
 
-| Задача | Реализация |
+[Модуль domain](domain/src/main/kotlin/ru/uk01/studycards/domain) работает на JVM без Android. [Модуль data](data/src/main/kotlin/ru/uk01/studycards/data) содержит реализации репозиториев и миграции. [Модуль app](app/src/main/java/ru/uk01/studycards) отвечает за экраны, системные уведомления и [связывание зависимостей через Koin](app/src/main/java/ru/uk01/studycards/StudyApplication.kt).
+
+| Задача | Как устроено |
 | --- | --- |
-| Рассчитать следующее повторение | [`reschedule`](domain/src/main/kotlin/ru/uk01/studycards/domain/review/CardReview.kt) учитывает оценку и серию успешных ответов. Эту функцию вызывают [экран повторения](app/src/main/java/ru/uk01/studycards/presentation/review/ReviewScreen.kt) для подсказки на кнопке и [репозиторий](app/src/main/java/ru/uk01/studycards/data/review/LocalReviewRepository.kt) для обновления расписания в транзакции Room. |
-| Продолжить тест после перезапуска | [`ActiveTestViewModel`](app/src/main/java/ru/uk01/studycards/presentation/test/ActiveTestViewModel.kt) передаёт состояние экрана через `StateFlow`. [`LocalActiveTest`](app/src/main/java/ru/uk01/studycards/data/test/TestStorage.kt) сохраняет ответы, позицию, время и порядок вариантов в `AtomicFile`. При возобновлении теста варианты не перемешиваются заново. |
-| Обновить структуру базы | [Миграция Room с версии 7 на 8](app/src/main/java/ru/uk01/studycards/data/library/DeckMigrations.kt) переносит варианты ответов в отдельную таблицу. [Схемы баз](app/schemas) хранятся в репозитории. |
-| Проверить набор до импорта | [`DeckExchange`](app/src/main/java/ru/uk01/studycards/data/exchange/DeckExchange.kt) проверяет версию формата, уникальность идентификаторов, связи карточек и вложенные изображения. |
+| Не показать карточку раньше срока | [Планировщик](domain/src/main/kotlin/ru/uk01/studycards/domain/review/CardReview.kt) различает прогноз на выбранный день и подборку, готовую к повторению сейчас. [Репозиторий](data/src/main/kotlin/ru/uk01/studycards/data/review/LocalReviewRepository.kt) сохраняет оценку и расписание в одной транзакции. |
+| Восстановить тест | [ViewModel](app/src/main/java/ru/uk01/studycards/presentation/test/ActiveTestViewModel.kt) публикует состояние через `StateFlow`. [Хранилище](data/src/main/kotlin/ru/uk01/studycards/data/test/TestStorage.kt) записывает в `AtomicFile` режим, ответы, позицию, время и порядок вариантов. |
+| Быстро открыть историю | [Room](data/src/main/kotlin/ru/uk01/studycards/data/test/HistoryDatabase.kt) отдаёт сводку без содержимого вопросов. Подробные ответы читаются при открытии попытки. [Схемы баз](data/schemas) хранятся в Git. |
+| Проверить импорт | [DeckExchange](data/src/main/kotlin/ru/uk01/studycards/data/exchange/DeckExchange.kt) проверяет формат файла, идентификаторы, связи карточек и вложенные изображения. |
 
-## Запуск
+## Сборка
 
-Для сборки нужны **JDK 17** и **Android SDK Platform 36**. Для запуска подойдёт устройство или эмулятор с **Android 10 (API 29)** или новее.
+Нужны **JDK 17**, **Android SDK Platform 36** и устройство либо эмулятор с **Android 10 (API 29)** или новее. Проект можно открыть в Android Studio и запустить конфигурацию `app`. Сервер и ключи API не нужны.
 
 ```bash
 git clone https://github.com/pristenskiiMichail/StudyCards.git
 cd StudyCards
 ```
 
-Откройте папку `StudyCards` в Android Studio, дождитесь синхронизации Gradle и запустите конфигурацию `app`. Сервер и ключи API не требуются.
+Для запуска из терминала укажите `ANDROID_HOME` или `sdk.dir` в `local.properties`. В PowerShell используйте `.\gradlew.bat` вместо `./gradlew`.
 
-Для сборки из терминала укажите путь к Android SDK в `ANDROID_HOME` или через `sdk.dir` в `local.properties`. В корне проекта выполните команду для своей системы.
+```bash
+./gradlew :app:assembleDebug
+./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug
+# Для следующей команды подключите тестовое устройство или эмулятор
+./gradlew :data:connectedDebugAndroidTest :app:connectedDebugAndroidTest
+```
 
-| Система | Команда |
-| --- | --- |
-| Windows (PowerShell) | `.\gradlew.bat :app:assembleDebug` |
-| macOS / Linux | `./gradlew :app:assembleDebug` |
+Отладочный APK появится в `app/build/outputs/apk/debug/app-debug.apk`. У него отдельный идентификатор `ru.uk01.studycards.debug`, поэтому его можно установить рядом с релизом.
 
-Gradle сохранит APK в `app/build/outputs/apk/debug/app-debug.apk`.
+[Тесты правил обучения](domain/src/test/kotlin/ru/uk01/studycards/domain/StudyRulesTest.kt) · [Проверки Room и настроек](data/src/androidTest/java/ru/uk01/studycards/data/test/StorageTest.kt) · [Тесты интерфейса](app/src/androidTest/java/ru/uk01/studycards/StudyScreensTest.kt) · [Автоматическая проверка на GitHub](.github/workflows/android.yml)
+
+## Обновление с версии 0.1
+
+Релиз 1.0 подписан отдельным ключом. Android может отклонить установку поверх старой отладочной версии с тем же идентификатором. Сначала экспортируйте свои наборы в ZIP и убедитесь, что копии доступны за пределами приложения. Удаление прежней версии сотрёт локальные данные, включая историю и расписание.
+
+[Источники изображений](ASSET-CREDITS.md) · [Лицензия Material Icons](MATERIAL-ICONS-LICENSE.txt)

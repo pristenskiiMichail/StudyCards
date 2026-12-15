@@ -28,6 +28,8 @@ internal class ProgressViewModel(private val repository: TestHistoryRepository) 
         reload()
     }
 
+    suspend fun result(id: String) = repository.readResult(id)
+
     fun reload() {
         viewModelScope.launch {
             lock.withLock {

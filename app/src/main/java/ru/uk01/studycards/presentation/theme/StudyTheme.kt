@@ -1,5 +1,8 @@
 package ru.uk01.studycards.presentation.theme
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import ru.uk01.studycards.domain.profile.ThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -37,11 +40,20 @@ private val NightColors = darkColorScheme(
     outlineVariant = Color(0xFF514457)
 )
 
+internal val LocalDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
-fun StudyTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) NightColors else StudyColors, content = content)
+fun StudyTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+    }
+    CompositionLocalProvider(LocalDarkTheme provides dark) {
+        MaterialTheme(colorScheme = if (dark) NightColors else StudyColors, content = content)
+    }
 }
 
 @Composable
 internal fun adaptiveTint(light: Color): Color =
-    if (isSystemInDarkTheme()) lerp(light, Paper, .80f) else light
+    if (LocalDarkTheme.current) lerp(light, Paper, .80f) else light
