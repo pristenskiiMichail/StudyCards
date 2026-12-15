@@ -1,5 +1,7 @@
 package ru.uk01.studycards.data.reminders
 
+import ru.uk01.studycards.domain.review.reminderAt
+import ru.uk01.studycards.StudyApplication
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -11,7 +13,6 @@ import android.content.Intent
 import android.os.Build
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,9 @@ internal object StudyReminders {
                 context, 0, Intent(context, StudyReminderReceiver::class.java).setAction(StudyAlarm),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            val enabled = LocalStudyProfile(context).load().reminders && allowed(context)
+            val graph = (context.applicationContext as StudyApplication).graph
+            val profile = graph.get<LocalStudyProfile>().load()
+            val enabled = profile.reminders && allowed(context)
             if (!enabled) {
                 alarms.cancel(operation)
                 preferences.edit().remove("scheduledAt").apply()
@@ -57,36 +60,41 @@ internal object StudyReminders {
             val now = System.currentTimeMillis()
             val zone = ZoneId.systemDefault()
             val today = LocalDate.now(zone)
-            val decks = (LocalDeckRepository(context).loadDecks() + DemoStudyHomeRepository().load(today).decks)
+            val decks = (graph.get<LocalDeckRepository>().loadDecks() + DemoStudyHomeRepository().load(today).decks)
                 .filterNot(Deck::archived).associateBy(Deck::id)
-            val reviews = LocalReviewRepository(context)
+            val reviews = graph.get<LocalReviewRepository>()
             val reminders = reviews.loadSchedule(emptyList()).asSequence().filter {
                 val deck = decks[it.key.deckId]
                 it.grade != null && deck != null && deck.cardIndex(it.key.cardIndex) >= 0
-            }.groupBy { it.dueDate(zone) }.map { (date, cards) ->
-                Reminder("due", date, "Пора повторять", "На сегодня запланировано карточек · ${cards.size}")
+            }.groupBy { it.reminderAt(zone, profile.minuteOfDay) }.map { (time, cards) ->
+                Reminder("due", time, "Пора повторять", "Карточек к повторению · ${cards.size}")
             }
             val latest = reviews.latestReviews().toMutableMap()
-            LocalTestHistory(context).readAttempts().forEach { attempt ->
+            graph.get<LocalTestHistory>().readAttempts().forEach { attempt ->
                 attempt.deckId?.let { id -> latest[id] = maxOf(latest[id] ?: 0L, attempt.finishedAtMillis) }
             }
             val breaks = decks.values.filter { it.id in latest }
                 .groupBy { it.topic.ifBlank { it.title } }.map { (topic, materials) ->
                     val last = materials.maxOf { latest.getValue(it.id) }
                     val date = Instant.ofEpochMilli(last).atZone(zone).toLocalDate().plusDays(7L)
-                    Reminder("break/$topic", date, "Давно не повторяли", "Вернись к теме «$topic»")
+                    val trigger = date.atTime(profile.minuteOfDay / 60, profile.minuteOfDay % 60).atZone(zone)
+                    Reminder("break/$topic", trigger.toInstant().toEpochMilli(), "Давно не повторяли", "Вернись к теме «$topic»")
                 }
-            val candidates = (reminders + breaks).filter { it.day >= today && preferences.getLong(it.key, -1L) != it.day.toEpochDay() }
+            val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+            val candidates = (reminders + breaks).filter {
+                it.time >= start && it.time > preferences.getLong(it.key, -1L)
+            }
             val edit = preferences.edit()
             val lastSchedule = preferences.getLong("scheduledAt", 0L)
-            val dueToday = lastSchedule in today.atStartOfDay(zone).toInstant().toEpochMilli()..now
-            if (deliver || dueToday) {
-                candidates.filter { it.day == today && it.trigger(zone) <= now }.forEach { reminder ->
-                    show(context, reminder)
-                    edit.putLong(reminder.key, today.toEpochDay())
-                }
+            if (deliver || lastSchedule in start..now) {
+                candidates.filter { it.time in lastSchedule.coerceAtLeast(start)..now }
+                    .groupBy(Reminder::key).forEach { (key, batch) ->
+                        val latestReminder = batch.maxBy { it.time }
+                        show(context, latestReminder)
+                        edit.putLong(key, latestReminder.time)
+                    }
             }
-            val next = candidates.map { it.trigger(zone) }.filter { it > now }.minOrNull()
+            val next = candidates.map { it.time }.filter { it > now }.minOrNull()
             edit.putLong("scheduledAt", next ?: 0L).apply()
             alarms.cancel(operation)
             if (next != null) {
@@ -114,9 +122,7 @@ internal object StudyReminders {
         manager.notify(reminder.key.hashCode(), notification)
     }
 
-    private data class Reminder(val key: String, val day: LocalDate, val title: String, val body: String) {
-        fun trigger(zone: ZoneId): Long = day.atTime(LocalTime.of(9, 0)).atZone(zone).toInstant().toEpochMilli()
-    }
+    private data class Reminder(val key: String, val time: Long, val title: String, val body: String)
 }
 
 class StudyReminderReceiver : BroadcastReceiver() {

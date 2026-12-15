@@ -9,7 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import ru.uk01.studycards.presentation.theme.LocalDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,7 +104,7 @@ internal fun StoryCat(
             timeline.snapTo(1f)
         }
     }
-    val tint = story.tint.copy(alpha = if (isSystemInDarkTheme()) .92f else .74f)
+    val tint = story.tint.copy(alpha = if (LocalDarkTheme.current) .92f else .74f)
     Box(
         modifier.aspectRatio(FrameWidth.toFloat() / FrameHeight)
             .clip(RoundedCornerShape(16.dp)).background(tint)

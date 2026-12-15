@@ -8,7 +8,8 @@ data class TestSettings(
     val count: Int,
     val minutes: Int? = null,
     val shuffleQuestions: Boolean = false,
-    val shuffleAnswers: Boolean = false
+    val shuffleAnswers: Boolean = false,
+    val exam: Boolean = false
 ) : Serializable {
     init {
         require(count > 0)

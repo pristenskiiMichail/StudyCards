@@ -33,7 +33,7 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ru.uk01.studycards.R
+import ru.uk01.studycards.data.R
 import ru.uk01.studycards.data.media.LocalStudyPhotos
 import ru.uk01.studycards.data.media.PhotoTooLarge
 import ru.uk01.studycards.data.media.StudyPhotoSlot

@@ -52,6 +52,10 @@ data class TestResult(val answers: List<GradedAnswer>, val durationMillis: Long 
     val mistakes = answers.filter { it.outcome == AnswerOutcome.INCORRECT }
     val earnedPoints = answers.sumOf(GradedAnswer::points)
     val maximumPoints = answers.sumOf { it.question.points }
-    val percentage = if (maximumPoints == 0) 0 else earnedPoints.multiply(BigDecimal(100))
-        .divide(maximumPoints.toBigDecimal(), 0, RoundingMode.HALF_UP).toInt()
+    val percentage = when {
+        maximumPoints == 0 || earnedPoints.signum() == 0 -> 0
+        correctCount == answers.size -> 100
+        else -> earnedPoints.multiply(BigDecimal(100))
+            .divide(maximumPoints.toBigDecimal(), 0, RoundingMode.HALF_UP).toInt().coerceIn(1, 99)
+    }
 }

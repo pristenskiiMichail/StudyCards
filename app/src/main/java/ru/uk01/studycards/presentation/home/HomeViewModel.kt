@@ -1,5 +1,7 @@
 package ru.uk01.studycards.presentation.home
 
+import java.time.Instant
+import ru.uk01.studycards.domain.review.inPlan
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
@@ -49,15 +51,22 @@ data class HomeState(
     val deckLoadError: Boolean = false,
     val links: List<CardLink> = emptyList(),
     val reviewSessions: List<ReviewSession> = emptyList(),
-    val profile: StudyProfile = StudyProfile()
+    val profile: StudyProfile = StudyProfile(),
+    val goals: Map<Long, Long> = emptyMap(),
+    val now: Instant = Instant.now(),
+    val zone: ZoneId = ZoneId.systemDefault()
 ) {
     fun reviewsOn(date: LocalDate): List<ScheduledCard> {
-        val zone = ZoneId.systemDefault()
         val active = activeDecks.map(Deck::id).toSet()
         return schedule.orEmpty().filter { card ->
-            val due = card.dueDate(zone)
-            card.grade != null && card.key.deckId in active && (due == date || (date == today && due.isBefore(today)))
+            card.key.deckId in active && card.inPlan(date, now, zone)
         }
+    }
+
+    fun at(instant: Instant, timeZone: ZoneId): HomeState {
+        val date = instant.atZone(timeZone).toLocalDate()
+        return copy(now = instant, zone = timeZone, today = date,
+            selectedDate = if (date != today) date else selectedDate)
     }
 
     val selectedReviews get() = reviewsOn(selectedDate)
@@ -88,8 +97,24 @@ class HomeViewModel(
         loadDecks()
         viewModelScope.launch {
             val profile = profiles.load()
-            val sessions = reviews.readSessions()
-            mutableState.update { it.copy(profile = profile, reviewSessions = sessions) }
+            localOperations.withLock {
+                val goals = profiles.loadGoals()
+                val sessions = reviews.readSessions()
+                mutableState.update { it.copy(profile = profile, reviewSessions = sessions, goals = goals) }
+            }
+        }
+    }
+
+    fun refreshClock() {
+        mutableState.update { it.at(Instant.now(), ZoneId.systemDefault()) }
+    }
+
+    suspend fun saveGoal(id: Long, epochDay: Long?) {
+        localOperations.withLock {
+            profiles.saveGoal(id, epochDay)
+            mutableState.update {
+                it.copy(goals = if (epochDay == null) it.goals - id else it.goals + (id to epochDay))
+            }
         }
     }
 
@@ -154,7 +179,11 @@ class HomeViewModel(
 
     suspend fun archive(id: Long, archived: Boolean) = changeLibrary { decks.archiveDeck(id, archived) }
 
-    suspend fun deleteDeck(id: Long) = changeLibrary { decks.deleteDeck(id) }
+    suspend fun deleteDeck(id: Long) = changeLibrary {
+        decks.deleteDeck(id)
+        profiles.saveGoal(id, null)
+        mutableState.update { it.copy(goals = it.goals - id) }
+    }
 
     suspend fun deleteItem(id: Long, position: Int, question: Boolean) =
         changeLibrary { decks.deleteItem(id, position, question) }

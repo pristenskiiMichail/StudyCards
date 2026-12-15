@@ -1,5 +1,8 @@
 package ru.uk01.studycards
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -10,14 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
-import ru.uk01.studycards.data.demo.DemoStudyHomeRepository
-import ru.uk01.studycards.data.library.LocalDeckRepository
-import ru.uk01.studycards.data.profile.LocalStudyProfile
 import ru.uk01.studycards.data.reminders.StudyReminders
-import ru.uk01.studycards.data.review.LocalReviewRepository
-import ru.uk01.studycards.data.test.LocalActiveTest
-import ru.uk01.studycards.data.test.LocalTestHistory
-import ru.uk01.studycards.domain.library.LoadStudyHome
 import ru.uk01.studycards.presentation.exchange.ExchangeViewModel
 import ru.uk01.studycards.presentation.home.HomeViewModel
 import ru.uk01.studycards.presentation.navigation.StudyApp
@@ -25,26 +21,14 @@ import ru.uk01.studycards.presentation.progress.ProgressViewModel
 import ru.uk01.studycards.presentation.test.ActiveTestViewModel
 
 class MainActivity : ComponentActivity() {
-    private val decks by lazy { LocalDeckRepository(applicationContext) }
-    private val home: HomeViewModel by viewModels {
-        viewModelFactory {
-            initializer {
-                HomeViewModel(
-                    LoadStudyHome(DemoStudyHomeRepository()), LocalReviewRepository(applicationContext),
-                    decks, LocalStudyProfile(applicationContext)
-                )
-            }
-        }
+    private val graph get() = (application as StudyApplication).graph
+    private inline fun <reified T : androidx.lifecycle.ViewModel> studyModel() = viewModels<T> {
+        viewModelFactory { initializer { graph.get<T>() } }
     }
-    private val progress: ProgressViewModel by viewModels {
-        viewModelFactory { initializer { ProgressViewModel(LocalTestHistory(applicationContext)) } }
-    }
-    private val tests: ActiveTestViewModel by viewModels {
-        viewModelFactory { initializer { ActiveTestViewModel(LocalActiveTest(applicationContext)) } }
-    }
-    private val exchange: ExchangeViewModel by viewModels {
-        viewModelFactory { initializer { ExchangeViewModel(applicationContext, decks) } }
-    }
+    private val home by studyModel<HomeViewModel>()
+    private val progress by studyModel<ProgressViewModel>()
+    private val tests by studyModel<ActiveTestViewModel>()
+    private val exchange by studyModel<ExchangeViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +38,19 @@ class MainActivity : ComponentActivity() {
                 android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
             )
         )
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    home.refreshClock()
+                    val state = home.state.value
+                    val now = state.now.toEpochMilli()
+                    val nextDue = state.schedule.orEmpty().asSequence().filter { it.grade != null && it.dueAtMillis > now }
+                        .minOfOrNull { it.dueAtMillis } ?: Long.MAX_VALUE
+                    val nextMinute = 60_000L - now % 60_000L
+                    delay(minOf(nextMinute, nextDue - now).coerceAtLeast(50L))
+                }
+            }
+        }
         setContent { StudyApp(home, progress, tests, exchange, ::refreshReminders) }
     }
 

@@ -1,5 +1,11 @@
 package ru.uk01.studycards.presentation.profile
 
+import android.app.TimePickerDialog
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.FilterChip
+import ru.uk01.studycards.domain.profile.ThemeMode
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -52,6 +58,9 @@ internal fun ProfileScreen(
     var name by rememberSaveable(profile.name) { mutableStateOf(profile.name) }
     var group by rememberSaveable(profile.group) { mutableStateOf(profile.group) }
     var enabled by rememberSaveable(profile.reminders) { mutableStateOf(profile.reminders) }
+    var theme by rememberSaveable(profile.theme) { mutableStateOf(profile.theme) }
+    var minute by rememberSaveable(profile.minuteOfDay) { androidx.compose.runtime.mutableIntStateOf(profile.minuteOfDay) }
+    val time = java.time.LocalTime.of(minute / 60, minute % 60).toString()
     var requested by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -63,11 +72,21 @@ internal fun ProfileScreen(
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) message = "Android не разрешил показывать уведомления."
     }
-    val valid = name.trim().length in 1..100 && group.trim().length <= 50
+    val valid = name.trim().length <= 100 && group.trim().length <= 50
     StudyFrame("Профиль", null, onBack) {
         LearningBody {
-            EditorField("Имя *", name, { name = it }, !busy, error = if (name.length > 100) "До 100 символов" else null)
+            EditorField("Имя", name, { name = it }, !busy, error = if (name.length > 100) "До 100 символов" else null)
             EditorField("Группа", group, { group = it }, !busy, error = if (group.length > 50) "До 50 символов" else null)
+            Text("Тема", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ThemeMode.entries.forEach { option ->
+                    FilterChip(theme == option, { theme = option }, { Text(option.title) }, enabled = !busy)
+                }
+            }
+            TextButton(onClick = {
+                TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, minute / 60, minute % 60, true).show()
+            }, enabled = !busy) { Text("Время повторения · $time") }
+            Text("Для новых оценок. После «Не знаю» карточка вернётся через час.", color = Muted, fontSize = 13.sp)
             Text("Напоминания", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             ToggleField("Напоминать о занятиях", enabled) { value ->
                 if (!busy) {
@@ -87,14 +106,14 @@ internal fun ProfileScreen(
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                         }) { Text("Настройки уведомлений") }
                     }
-                    !exact && Build.VERSION.SDK_INT >= 31 -> {
-                        Text("Напоминание запланировано на 09:00. Android может доставить его позже.", color = Muted)
+                    !exact -> {
+                        Text("Android может доставлять напоминания с задержкой.", color = Muted)
                         TextButton(onClick = {
                             context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                 Uri.parse("package:${context.packageName}")))
                         }) { Text("Разрешить точное время") }
                     }
-                    else -> Text("Напоминания в 09:00 по местному времени.", color = Muted)
+                    else -> Text("Уведомления приходят к сроку повторения.", color = Muted)
                 }
             }
             if (message.isNotEmpty()) Text(message, color = if (message == "Профиль сохранён") Muted else MaterialTheme.colorScheme.error)
@@ -103,7 +122,7 @@ internal fun ProfileScreen(
                     busy = true
                     scope.launch {
                         try {
-                            onSave(StudyProfile(name, group, enabled))
+                            onSave(StudyProfile(name, group, enabled, theme, minute))
                             message = "Профиль сохранён"
                         } catch (error: CancellationException) {
                             throw error

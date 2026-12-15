@@ -60,7 +60,7 @@ internal class ActiveTestViewModel(private val repository: ActiveTestRepository)
         test.copy(answers = answers, checked = false)
     }
 
-    fun check() = update { it.copy(checked = true) }
+    fun check() = update { it.copy(checked = !it.settings.exam) }
 
     fun move(by: Int) = update {
         it.copy(position = (it.position + by).coerceIn(it.questions.indices), checked = false)

@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -13,8 +12,13 @@ android {
         applicationId = "ru.uk01.studycards"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        debug { applicationIdSuffix = ".debug" }
     }
 
     compileOptions {
@@ -32,10 +36,6 @@ kotlin {
     }
 }
 
-ksp {
-    arg("room.schemaLocation", file("schemas").absolutePath)
-}
-
 dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
@@ -46,6 +46,11 @@ dependencies {
     implementation(libs.compose.animation)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material)
-    implementation(libs.room.runtime)
-    ksp(libs.room.compiler)
+    implementation(libs.koin)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidJunit)
+    androidTestImplementation(libs.espresso)
+    androidTestImplementation(libs.androidRunner)
+    androidTestImplementation(libs.composeTest)
+    debugImplementation(libs.composeManifest)
 }

@@ -7,6 +7,8 @@
 *.iml
 *.apk
 *.aab
+*.p12
+*.dpapi
 *.jks
 *.keystore
 .env
