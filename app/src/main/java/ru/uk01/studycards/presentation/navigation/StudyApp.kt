@@ -93,11 +93,22 @@ internal fun StudyApp(
     val state by home.state.collectAsStateWithLifecycle()
     val history by progress.state.collectAsStateWithLifecycle()
     val activeIdFlow = remember(tests) {
-        tests.state.map { it.test?.deckId }.distinctUntilChanged()
+        tests.state.map { state -> state.test?.takeIf { it.finishedAt == null }?.deckId }.distinctUntilChanged()
     }
     val activeId by activeIdFlow.collectAsStateWithLifecycle(initialValue = null)
     val active = state.home.decks.firstOrNull { it.id == activeId }
     var stack by rememberSaveable { mutableStateOf<List<Destination>>(arrayListOf(Destination(Page.HOME))) }
+    // Keep the result while Back can still return to it. Never discard an unsaved attempt.
+    val hasTestPage = stack.any { it.page == Page.TESTS }
+    LaunchedEffect(hasTestPage, history, tests) {
+        if (!hasTestPage) {
+            val attempts = (history as? ProgressState.Ready)?.attempts.orEmpty()
+            tests.state.collect { current ->
+                val finished = current.test?.takeIf { it.finishedAt != null }
+                if (finished != null && attempts.any { it.id == finished.id }) tests.clear()
+            }
+        }
+    }
     val holder = rememberSaveableStateHolder()
     val homeListState = rememberLazyListState()
     val scope = rememberCoroutineScope()

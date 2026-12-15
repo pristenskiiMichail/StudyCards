@@ -44,5 +44,10 @@ class StudyScreensTest {
         tap("Завершить тест")
         tap("Завершить")
         ui.onNodeWithText("Результат теста").assertExists()
+        tap("Прогресс")
+        tap("Главная")
+        ui.onNodeWithText("Продолжить тест", substring = true).assertDoesNotExist()
+        tap("Тесты")
+        ui.onNodeWithText("Начать тест").assertExists()
     }
 }
